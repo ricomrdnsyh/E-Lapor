@@ -19,9 +19,11 @@ use App\Http\Controllers\Admin\AdminStatistikUnitController;
 use App\Http\Controllers\Unit\UnitDashboardController;
 use App\Http\Controllers\Unit\UnitHistoryLaporanController;
 use App\Http\Controllers\Unit\UnitPanduanController;
+use App\Http\Controllers\Unit\UnitStatistikController;
 use App\Http\Controllers\Pimpinan\PimpinanDashboardController;
 use App\Http\Controllers\Pimpinan\PimpinanHistoryLaporanController;
 use App\Http\Controllers\Pimpinan\PimpinanPanduanController;
+use App\Http\Controllers\Pimpinan\PimpinanStatistikController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Landing\FAQController;
 use App\Http\Controllers\Landing\AlurController;
@@ -121,6 +123,9 @@ Route::prefix('unit')->name('unit.')->middleware(['auth', 'role:unit'])->group(f
     Route::get('/history-laporan/data', [UnitHistoryLaporanController::class, 'getHistoryLaporan'])->name('history-laporan.data');
     Route::resource('history-laporan', UnitHistoryLaporanController::class, ['only' => ['index', 'show', 'edit', 'update']]);
 
+    Route::get('/statistik', [UnitStatistikController::class, 'index'])->name('statistik.index');
+    Route::get('/statistik/data', [UnitStatistikController::class, 'getData'])->name('statistik.data');
+
     Route::get('/panduan', [UnitPanduanController::class, 'index'])->name('panduan.index');
 });
 
@@ -129,6 +134,10 @@ Route::prefix('pimpinan')->name('pimpinan.')->middleware(['auth', 'role:pimpinan
     Route::get('/dashboard/sub-kategori-data', [PimpinanDashboardController::class, 'getSubKategoriData'])->name('dashboard.sub-kategori-data');
     Route::get('/history-laporan/data', [PimpinanHistoryLaporanController::class, 'getHistoryLaporan'])->name('history-laporan.data');
     Route::resource('history-laporan', PimpinanHistoryLaporanController::class, ['only' => ['index', 'show']]);
+
+    Route::get('/statistik', [PimpinanStatistikController::class, 'index'])->name('statistik.index');
+    Route::get('/statistik/data', [PimpinanStatistikController::class, 'getData'])->name('statistik.data');
+    Route::get('/statistik/unit-data', [PimpinanStatistikController::class, 'getUnitData'])->name('statistik.unit-data');
 
     Route::get('/panduan', [PimpinanPanduanController::class, 'index'])->name('panduan.index');
 });

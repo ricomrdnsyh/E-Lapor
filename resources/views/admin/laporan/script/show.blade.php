@@ -59,8 +59,10 @@
                             ?.nama_kategori || '-';
                         document.getElementById('show_sub_kategori').value = laporan.sub_kategori
                             ?.nama_sub || '-';
-                        document.getElementById('show_unit_tujuan').value = laporan.kategori
-                            ?.unit?.nama_unit || '-';
+                        const unitNames = (laporan.units && laporan.units.length > 0)
+                            ? laporan.units.map(u => u.nama_unit).join(', ')
+                            : (laporan.kategori?.unit?.nama_unit || '-');
+                        document.getElementById('show_unit_tujuan').value = unitNames;
                         document.getElementById('show_status').value = laporan.status || '';
                         document.getElementById('show_judul_laporan').value = laporan
                             .judul_laporan || '';
@@ -78,7 +80,7 @@
                         document.getElementById('show_nama_gedung').value = laporan.ruangan
                             ?.lantai?.gedung?.nama_gedung || '-';
                         document.getElementById('show_nama_lantai').value = laporan.ruangan
-                            ?.lantai?.nama_lantai || '-';
+                            ?.lantai?.nama_lantai || (laporan.ruangan?.lantai?.nomor_lantai ? 'Lantai ' + laporan.ruangan.lantai.nomor_lantai : '-');
                         document.getElementById('show_nama_ruangan').value = laporan.ruangan
                             ?.nama_ruangan || '-';
 

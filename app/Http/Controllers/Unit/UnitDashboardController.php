@@ -1,7 +1,9 @@
 <?php
+
 namespace App\Http\Controllers\Unit;
 
 use App\Http\Controllers\Controller;
+use App\Models\HistoryLaporan;
 use App\Models\Kategori;
 use App\Models\Laporan;
 use App\Models\SubKategori;
@@ -16,91 +18,42 @@ class UnitDashboardController extends Controller
         $baseQuery = $this->laporanUnitQuery();
 
         $stats = [
-            'total'     => (clone $baseQuery)->count(),
-            'menunggu'  => (clone $baseQuery)->where('status', 'menunggu')->count(),
-            'diproses'  => (clone $baseQuery)->where('status', 'diproses')->count(),
-            'selesai'   => (clone $baseQuery)->where('status', 'selesai')->count(),
-            'ditolak'   => (clone $baseQuery)->where('status', 'ditolak')->count(),
+            'total'    => (clone $baseQuery)->count(),
+            'menunggu' => (clone $baseQuery)->where('status', 'menunggu')->count(),
+            'diproses' => (clone $baseQuery)->whereIn('status', ['diproses', 'proses'])->count(),
+            'selesai'  => (clone $baseQuery)->where('status', 'selesai')->count(),
+            'ditolak'  => (clone $baseQuery)->where('status', 'ditolak')->count(),
         ];
 
         $scopeKategoriIds = $this->scopeKategoriIds();
 
-        $kategoriCountsRaw = (clone $baseQuery)
-            ->selectRaw('kategori_id, count(*) as total')
-            ->whereNotNull('kategori_id')
-            ->groupBy('kategori_id')
-            ->pluck('total', 'kategori_id');
-
-        $allKategoriIds = array_unique(array_merge(
-            $scopeKategoriIds,
-            array_keys($kategoriCountsRaw->toArray())
-        ));
-
-        $kategoriData = collect();
-        if (!empty($allKategoriIds)) {
-            $kategoriData = Kategori::whereIn('id_kategori', $allKategoriIds)
-                ->get()
-                ->map(function ($kat) use ($kategoriCountsRaw) {
-                    return [
-                        'id' => $kat->id_kategori,
-                        'nama' => $kat->nama_kategori,
-                        'total' => $kategoriCountsRaw[$kat->id_kategori] ?? 0
-                    ];
-                })
-                ->groupBy('nama')
-                ->map(function ($items) {
-                    return [
-                        'id' => $items->first()['id'],
-                        'nama' => $items->first()['nama'],
-                        'total' => $items->sum('total')
-                    ];
-                })
-                ->sortByDesc('total')
-                ->values();
-        }
-
-        $subKategoriCountsRaw = (clone $baseQuery)
-            ->selectRaw('sub_kategori_id, count(*) as total')
-            ->whereNotNull('sub_kategori_id')
-            ->groupBy('sub_kategori_id')
-            ->pluck('total', 'sub_kategori_id');
-
-        $userKategoriIds = $user->kategoris()->pluck('kategori.id_kategori')->toArray();
-        $subKategoriQuery = SubKategori::whereIn('kategori_id', $scopeKategoriIds);
-
-        if (empty($userKategoriIds)) {
-            $subKategoriQuery->orWhere('unit_id', $user->unit_id);
-        }
-
-        $subKategoriData = $subKategoriQuery->get()
-            ->map(function ($sub) use ($subKategoriCountsRaw) {
-                return ['nama' => $sub->nama_sub, 'total' => $subKategoriCountsRaw[$sub->id_sub] ?? 0];
-            })
-            ->groupBy('nama')
-            ->map(function ($items) {
-                return ['nama' => $items->first()['nama'], 'total' => $items->sum('total')];
-            })
-            ->sortByDesc('total')
-            ->values();
-
-        $tipePelaporRaw = (clone $baseQuery)
-            ->selectRaw('tipe_pelapor, count(*) as total')
-            ->whereNotNull('tipe_pelapor')
-            ->groupBy('tipe_pelapor')
-            ->pluck('total', 'tipe_pelapor');
-
-        $semuaTipe = ['Dosen', 'Mahasiswa', 'Tenaga Pendidik', 'Masyarakat/Umum'];
-        $tipePelapor = collect();
-        foreach ($semuaTipe as $tipe) {
-            $tipePelapor[$tipe] = $tipePelaporRaw[$tipe] ?? 0;
-        }
-
-        $privasiData = [
-            'anonim'  => (clone $baseQuery)->where('is_anonymous', 'y')->count(),
-            'rahasia' => (clone $baseQuery)->where('is_anonymous', 't')->count(),
+        $meta = [
+            'unit_nama'      => $user->unit?->singkatan ?: ($user->unit?->nama_unit ?: 'Unit Kerja'),
+            'unit_lengkap'   => $user->unit?->nama_unit ?: 'Unit Kerja E-Lapor',
+            'total_kategori' => count($scopeKategoriIds),
         ];
 
-        return view('unit.dashboard.index', compact('stats', 'user', 'kategoriData', 'subKategoriData', 'tipePelapor', 'privasiData'));
+        $kategoriIds = $user->kategoris()->pluck('kategori.id_kategori')->toArray();
+
+        $recentHistory = HistoryLaporan::with(['laporan.kategori', 'laporan.subKategori', 'laporan.units', 'user.unit'])
+            ->whereHas('laporan', function ($laporanQuery) use ($user, $kategoriIds) {
+                if ($user->unit_id) {
+                    $laporanQuery->whereHas('units', function ($query) use ($user) {
+                        $query->where('unit_id', $user->unit_id);
+                    });
+                } else {
+                    $laporanQuery->whereRaw('0=1');
+                }
+
+                if (!empty($kategoriIds)) {
+                    $laporanQuery->whereIn('kategori_id', $kategoriIds);
+                }
+            })
+            ->orderByDesc('id_history')
+            ->limit(6)
+            ->get();
+
+        return view('unit.dashboard.index', compact('stats', 'meta', 'user', 'recentHistory'));
     }
 
     public function getSubKategoriData(\Illuminate\Http\Request $request)
@@ -121,7 +74,6 @@ class UnitDashboardController extends Controller
             ->pluck('total', 'sub_kategori_id');
 
         $scopeKategoriIds = $this->scopeKategoriIds();
-
         $userKategoriIds = $user->kategoris()->pluck('kategori.id_kategori')->toArray();
 
         $subKategoriQuery = SubKategori::whereIn('kategori_id', $scopeKategoriIds);

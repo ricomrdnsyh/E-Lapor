@@ -26,17 +26,31 @@ class StatistikController extends Controller
         $totalLaporan = Laporan::count();
 
         $fixedTipes = ['Dosen', 'Mahasiswa', 'Tenaga Pendidik', 'Masyarakat/Umum'];
-        $tipePelaporRaw = Laporan::select('tipe_pelapor')
-            ->selectRaw('COUNT(*) as jumlah')
-            ->whereIn('tipe_pelapor', $fixedTipes)
+        $tipePelaporRaw = Laporan::whereNotNull('tipe_pelapor')
+            ->select('tipe_pelapor', DB::raw('COUNT(*) as jumlah'))
             ->groupBy('tipe_pelapor')
-            ->get()
-            ->keyBy('tipe_pelapor');
+            ->pluck('jumlah', 'tipe_pelapor');
 
-        $tipePelapor = collect($fixedTipes)->map(function ($tipe) use ($tipePelaporRaw) {
+        $normalizedRaw = [];
+        foreach ($tipePelaporRaw as $rawTipe => $count) {
+            $rawTipeTrim = trim((string) $rawTipe);
+            $matched = false;
+            foreach ($fixedTipes as $ft) {
+                if (strcasecmp($rawTipeTrim, $ft) === 0) {
+                    $normalizedRaw[$ft] = ($normalizedRaw[$ft] ?? 0) + (int) $count;
+                    $matched = true;
+                    break;
+                }
+            }
+            if (!$matched && $rawTipeTrim !== '') {
+                $normalizedRaw['Masyarakat/Umum'] = ($normalizedRaw['Masyarakat/Umum'] ?? 0) + (int) $count;
+            }
+        }
+
+        $tipePelapor = collect($fixedTipes)->map(function ($tipe) use ($normalizedRaw) {
             return (object) [
                 'tipe_pelapor' => $tipe,
-                'jumlah'       => $tipePelaporRaw->get($tipe)?->jumlah ?? 0,
+                'jumlah'       => (int) ($normalizedRaw[$tipe] ?? 0),
             ];
         });
 

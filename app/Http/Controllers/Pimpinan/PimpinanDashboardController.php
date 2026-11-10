@@ -1,14 +1,15 @@
 <?php
+
 namespace App\Http\Controllers\Pimpinan;
 
 use App\Http\Controllers\Controller;
+use App\Models\HistoryLaporan;
 use App\Models\Kategori;
 use App\Models\Laporan;
 use App\Models\SubKategori;
-use Carbon\Carbon;
+use App\Models\Unit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class PimpinanDashboardController extends Controller
 {
@@ -18,98 +19,65 @@ class PimpinanDashboardController extends Controller
         $baseQuery = $this->laporanUnitQuery();
 
         $stats = [
-            'total'     => (clone $baseQuery)->count(),
-            'menunggu'  => (clone $baseQuery)->where('status', 'menunggu')->count(),
-            'diproses'  => (clone $baseQuery)->where('status', 'diproses')->count(),
-            'selesai'   => (clone $baseQuery)->where('status', 'selesai')->count(),
-            'ditolak'   => (clone $baseQuery)->where('status', 'ditolak')->count(),
+            'total'    => (clone $baseQuery)->count(),
+            'menunggu' => (clone $baseQuery)->where('status', 'menunggu')->count(),
+            'diproses' => (clone $baseQuery)->whereIn('status', ['diproses', 'proses'])->count(),
+            'selesai'  => (clone $baseQuery)->where('status', 'selesai')->count(),
+            'ditolak'  => (clone $baseQuery)->where('status', 'ditolak')->count(),
         ];
 
         $scopeKategoriIds = $this->scopeKategoriIds();
 
-        $kategoriCountsRaw = (clone $baseQuery)
-            ->selectRaw('kategori_id, count(*) as total')
-            ->whereNotNull('kategori_id')
-            ->groupBy('kategori_id')
-            ->pluck('total', 'kategori_id');
+        $unitsQuery = Unit::where('status', 'aktif')->where(function ($q) use ($user, $scopeKategoriIds) {
+            if (!empty($scopeKategoriIds)) {
+                $q->whereHas('kategoris', function ($q2) use ($scopeKategoriIds) {
+                    $q2->whereIn('id_kategori', $scopeKategoriIds);
+                });
+            }
+            if ($user->unit_id) {
+                $q->orWhere('id_unit', $user->unit_id);
+            }
+        });
 
-        $allKategoriIds = array_unique(array_merge(
-            $scopeKategoriIds,
-            array_keys($kategoriCountsRaw->toArray())
-        ));
+        $totalKategoriNama = !empty($scopeKategoriIds)
+            ? Kategori::whereIn('id_kategori', $scopeKategoriIds)->distinct('nama_kategori')->count('nama_kategori')
+            : 0;
 
-        $kategoriData = collect();
-        if (!empty($allKategoriIds)) {
-            $kategoriData = Kategori::whereIn('id_kategori', $allKategoriIds)
-                ->get()
-                ->map(function ($kat) use ($kategoriCountsRaw) {
-                    return ['id' => $kat->id_kategori, 'nama' => $kat->nama_kategori, 'total' => $kategoriCountsRaw[$kat->id_kategori] ?? 0];
-                })
-                ->groupBy('nama')
-                ->map(function ($items) {
-                    return ['id' => $items->first()['id'], 'nama' => $items->first()['nama'], 'total' => $items->sum('total')];
-                })
-                ->sortByDesc('total')
-                ->values();
-        }
-
-        $subKategoriCountsRaw = (clone $baseQuery)
-            ->selectRaw('sub_kategori_id, count(*) as total')
-            ->whereNotNull('sub_kategori_id')
-            ->groupBy('sub_kategori_id')
-            ->pluck('total', 'sub_kategori_id');
-
-        $subKategoriData = SubKategori::whereIn('kategori_id', $scopeKategoriIds)
-            ->orWhere('unit_id', $user->unit_id)
-            ->get()
-            ->map(function ($sub) use ($subKategoriCountsRaw) {
-                return ['nama' => $sub->nama_sub, 'total' => $subKategoriCountsRaw[$sub->id_sub] ?? 0];
-            })
-            ->groupBy('nama')
-            ->map(function ($items) {
-                return ['nama' => $items->first()['nama'], 'total' => $items->sum('total')];
-            })
-            ->sortByDesc('total')
-            ->values();
-
-        $tipePelaporRaw = (clone $baseQuery)
-            ->selectRaw('tipe_pelapor, count(*) as total')
-            ->whereNotNull('tipe_pelapor')
-            ->groupBy('tipe_pelapor')
-            ->pluck('total', 'tipe_pelapor');
-
-        $semuaTipe = ['Dosen', 'Mahasiswa', 'Tenaga Pendidik', 'Masyarakat/Umum'];
-        $tipePelapor = collect();
-        foreach ($semuaTipe as $tipe) {
-            $tipePelapor[$tipe] = $tipePelaporRaw[$tipe] ?? 0;
-        }
-
-        $privasiData = [
-            'anonim'  => (clone $baseQuery)->where('is_anonymous', 'y')->count(),
-            'rahasia' => (clone $baseQuery)->where('is_anonymous', 't')->count(),
+        $meta = [
+            'unit_nama'      => $user->unit?->singkatan ?: ($user->unit?->nama_unit ?: 'Pimpinan / BAK'),
+            'total_unit'     => $unitsQuery->count(),
+            'total_kategori' => $totalKategoriNama,
         ];
 
-        $trenBulanan = (clone $baseQuery)
-            ->select(
-                DB::raw("DATE_FORMAT(created_at, '%Y-%m') as bulan"),
-                DB::raw('COUNT(*) as jumlah')
-            )
-            ->where('created_at', '>=', Carbon::now()->subMonths(11)->startOfMonth())
-            ->groupBy('bulan')
-            ->orderBy('bulan')
+        $kategoriIds = $user->kategoris()->pluck('kategori.id_kategori')->toArray();
+
+        $recentHistory = HistoryLaporan::with(['laporan.kategori', 'laporan.subKategori', 'laporan.units', 'user.unit'])
+            ->where(function ($q) use ($user, $kategoriIds) {
+                $hasFilter = false;
+
+                if ($user->unit_id) {
+                    $hasFilter = true;
+                    $q->whereHas('laporan.units', function ($query) use ($user) {
+                        $query->where('unit_id', $user->unit_id);
+                    });
+                }
+
+                if (!empty($kategoriIds)) {
+                    $hasFilter = true;
+                    $q->orWhereHas('laporan', function ($query) use ($kategoriIds) {
+                        $query->whereIn('kategori_id', $kategoriIds);
+                    });
+                }
+
+                if (!$hasFilter) {
+                    $q->whereRaw('0=1');
+                }
+            })
+            ->orderByDesc('id_history')
+            ->limit(6)
             ->get();
 
-        $bulanData = [];
-        for ($i = 11; $i >= 0; $i--) {
-            $bulan = Carbon::now()->subMonths($i)->format('Y-m');
-            $found = $trenBulanan->firstWhere('bulan', $bulan);
-            $bulanData[] = [
-                'bulan' => Carbon::now()->subMonths($i)->translatedFormat('M Y'),
-                'jumlah' => $found ? $found->jumlah : 0,
-            ];
-        }
-
-        return view('pimpinan.dashboard.index', compact('stats', 'user', 'kategoriData', 'subKategoriData', 'tipePelapor', 'privasiData', 'bulanData'));
+        return view('pimpinan.dashboard.index', compact('stats', 'meta', 'user', 'recentHistory'));
     }
 
     private function scopeKategoriIds(): array

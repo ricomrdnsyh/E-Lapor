@@ -122,13 +122,16 @@ class AdminLaporanController extends Controller
 
     public function show(string $id)
     {
-        $laporan = Laporan::with(['kategori', 'subKategori', 'user', 'ruangan.lantai.gedung'])->findOrFail($id);
-        return view('admin.laporan.show', compact('laporan'));
+        $laporan = Laporan::with(['kategori.unit', 'subKategori', 'units', 'ruangan.lantai.gedung'])->findOrFail($id);
+        if (request()->wantsJson() || request()->ajax()) {
+            return response()->json(['laporan' => $laporan]);
+        }
+        return redirect()->route('admin.laporan.index');
     }
 
     public function edit(string $id)
     {
-        $laporan   = Laporan::with(['kategori.unit', 'subKategori', 'ruangan.lantai.gedung'])->findOrFail($id);
+        $laporan   = Laporan::with(['kategori.unit', 'subKategori', 'units', 'ruangan.lantai.gedung'])->findOrFail($id);
         $kategoris = Kategori::with('unit')->get();
         $subKategoris = SubKategori::where('kategori_id', $laporan->kategori_id)->get();
         return response()->json([
@@ -235,7 +238,7 @@ class AdminLaporanController extends Controller
                 }
             });
 
-            return redirect()->route('admin.laporan.index')->with('success', 'Laporan berhasil diperbarui.');
+            return redirect()->back()->with('success', 'Laporan berhasil diperbarui.');
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Terjadi kesalahan saat memperbarui laporan.');
         }

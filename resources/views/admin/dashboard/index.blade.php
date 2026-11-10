@@ -1,445 +1,725 @@
 @extends('layouts.main')
 
-@section('title', 'Dashboard')
+@section('title', 'Dashboard Admin')
+
+@section('css')
+    <style>
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+            }
+        }
+
+        .animate-fade-in-up {
+            opacity: 0;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .delay-100 {
+            animation-delay: 100ms;
+        }
+
+        .delay-200 {
+            animation-delay: 200ms;
+        }
+
+        .delay-300 {
+            animation-delay: 300ms;
+        }
+
+        .delay-400 {
+            animation-delay: 400ms;
+        }
+
+        .delay-500 {
+            animation-delay: 500ms;
+        }
+
+        .dashboard-greeting {
+            background: linear-gradient(120deg, #1A1A2E 0%, #16213E 50%, #0F3460 100%);
+            border-radius: 1.25rem;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 15px 35px rgba(15, 52, 96, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .dash-hero-pattern {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 30px 30px;
+            opacity: 0.5;
+            z-index: 0;
+        }
+
+        .hero-illus {
+            position: absolute;
+            right: 2rem;
+            bottom: -2rem;
+            height: 110%;
+            object-fit: contain;
+            opacity: 0.95;
+            filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.1));
+            animation: float 6s ease-in-out infinite;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        .select2-glass-simple .select2-container--bootstrap5 .select2-selection--single {
+            background: transparent !important;
+            border: none !important;
+            color: #ffffff !important;
+            box-shadow: none !important;
+            height: auto;
+            pointer-events: none;
+        }
+
+        .select2-glass-simple .select2-container--bootstrap5 .select2-selection--single .select2-selection__rendered {
+            color: #ffffff !important;
+            font-weight: 600;
+            padding-left: 0;
+            padding-right: 0 !important;
+        }
+
+        .select2-glass-simple .select2-container--bootstrap5 .select2-selection--single .select2-selection__arrow {
+            display: none !important;
+        }
+
+        .filter-pill:hover {
+            background-color: rgba(255, 255, 255, 0.2) !important;
+            border-color: rgba(255, 255, 255, 0.4) !important;
+        }
+
+        .avatar-initial {
+            width: 72px;
+            height: 72px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+        }
+
+        .dashboard-greeting .greeting-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .stat-card {
+            border: none;
+            border-radius: 1rem;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+            background: #ffffff;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.03);
+        }
+
+        [data-bs-theme="dark"] .stat-card {
+            background: #1e1e2d;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        .stat-card .stat-icon {
+            width: 56px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        .stat-card:hover .stat-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .stat-icon i {
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover .stat-icon i {
+            transform: scale(1.1);
+        }
+
+        .icon-glow-primary {
+            box-shadow: 0 0 15px rgba(0, 158, 247, 0.3);
+        }
+
+        .icon-glow-success {
+            box-shadow: 0 0 15px rgba(80, 205, 137, 0.3);
+        }
+
+        .icon-glow-info {
+            box-shadow: 0 0 15px rgba(114, 57, 234, 0.3);
+        }
+
+        .icon-glow-warning {
+            box-shadow: 0 0 15px rgba(255, 199, 0, 0.3);
+        }
+
+        .icon-glow-danger {
+            box-shadow: 0 0 15px rgba(241, 65, 108, 0.3);
+        }
+
+        .icon-glow-dark {
+            box-shadow: 0 0 15px rgba(24, 28, 50, 0.25);
+        }
+
+        .table-row-dashed tr {
+            border-bottom: 1px dashed #e4e6ef !important;
+            transition: background-color 0.2s ease;
+        }
+
+        .table-row-dashed tbody tr:hover {
+            background-color: rgba(0, 158, 247, 0.02);
+        }
+
+        .table-row-dashed tbody tr:last-child {
+            border-bottom: none !important;
+        }
+
+        .pintasan-btn {
+            transition: all 0.3s ease;
+        }
+
+        .pintasan-btn.pintasan-primary:hover {
+            background-color: rgba(var(--bs-primary-rgb), 0.08) !important;
+            border-color: var(--bs-primary) !important;
+            border-style: dashed !important;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(var(--bs-primary-rgb), 0.15);
+        }
+
+        .pintasan-btn.pintasan-primary:hover .pintasan-title {
+            color: var(--bs-primary) !important;
+        }
+
+        .pintasan-btn.pintasan-info:hover {
+            background-color: rgba(var(--bs-info-rgb), 0.08) !important;
+            border-color: var(--bs-info) !important;
+            border-style: dashed !important;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(var(--bs-info-rgb), 0.15);
+        }
+
+        .pintasan-btn.pintasan-info:hover .pintasan-title {
+            color: var(--bs-info) !important;
+        }
+
+        .pintasan-btn.pintasan-success:hover {
+            background-color: rgba(var(--bs-success-rgb), 0.08) !important;
+            border-color: var(--bs-success) !important;
+            border-style: dashed !important;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 15px rgba(var(--bs-success-rgb), 0.15);
+        }
+
+        .pintasan-btn.pintasan-success:hover .pintasan-title {
+            color: var(--bs-success) !important;
+        }
+
+        [data-bs-theme="dark"] .pintasan-btn.pintasan-primary:hover {
+            background-color: rgba(0, 158, 247, 0.15) !important;
+            border-color: rgba(0, 158, 247, 0.4) !important;
+        }
+
+        [data-bs-theme="dark"] .pintasan-btn.pintasan-primary:hover .pintasan-title {
+            color: #009ef7 !important;
+        }
+
+        [data-bs-theme="dark"] .pintasan-btn.pintasan-info:hover {
+            background-color: rgba(114, 57, 234, 0.15) !important;
+            border-color: rgba(114, 57, 234, 0.4) !important;
+        }
+
+        [data-bs-theme="dark"] .pintasan-btn.pintasan-info:hover .pintasan-title {
+            color: #7239ea !important;
+        }
+
+        [data-bs-theme="dark"] .pintasan-btn.pintasan-success:hover {
+            background-color: rgba(80, 205, 137, 0.15) !important;
+            border-color: rgba(80, 205, 137, 0.4) !important;
+        }
+
+        [data-bs-theme="dark"] .pintasan-btn.pintasan-success:hover .pintasan-title {
+            color: #50cd89 !important;
+        }
+    </style>
+@endsection
 
 @section('content')
     <div class="app-main flex-column flex-row-fluid" id="kt_app_main">
         <div class="d-flex flex-column flex-column-fluid">
+
             <div id="kt_app_content" class="app-content flex-column-fluid mt-7">
                 <div id="kt_app_content_container" class="app-container container-fluid">
-                    <div class="card card-flush border border-dashed border-gray-400 mb-7">
-                        <div class="card-header pt-6 pb-4">
-                            <div class="card-title d-flex flex-column">
-                                <div class="d-flex align-items-center gap-3">
-                                    <span class="symbol symbol-40px">
-                                        <span class="symbol-label bg-light-primary">
-                                            <i class="ki-duotone ki-shield-tick text-primary fs-3">
-                                                <span class="path1"></span><span class="path2"></span>
-                                            </i>
-                                        </span>
-                                    </span>
-                                    <div class="d-flex flex-column">
-                                        <span class="fs-3 fw-semibold text-gray-900">
-                                            Selamat Datang,
-                                            <span class="text-primary fw-bolder">{{ $user->nama }}</span>
-                                        </span>
-                                        <span class="text-gray-600 fw-semibold fs-7">
-                                            Pantau seluruh statistik, status, dan progres penanganan laporan lintas unit
-                                            secara terpusat.
-                                        </span>
+
+                    {{-- HERO GREETING CARD (Gaya Tracer Study) --}}
+                    <div class="card dashboard-greeting shadow-sm mb-8 animate-fade-in-up delay-100 border-0 p-6 p-lg-10"
+                        style="border-radius: 1.25rem;">
+                        <div class="dash-hero-pattern"></div>
+                        <svg class="hero-illus d-none d-lg-block" width="380" height="380" viewBox="0 0 380 380"
+                            fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="190" cy="190" r="145" fill="white" fill-opacity="0.05" />
+                            <circle cx="190" cy="190" r="102" fill="white" fill-opacity="0.09" />
+
+                            {{-- Clipboard / Form Laporan Utama --}}
+                            <g transform="translate(48, 58) rotate(-10)">
+                                <rect x="0" y="14" width="136" height="178" rx="16" fill="white"
+                                    fill-opacity="0.96" style="filter: drop-shadow(0 14px 26px rgba(0,0,0,0.16));" />
+                                {{-- Klip Atas Clipboard --}}
+                                <rect x="40" y="4" width="56" height="20" rx="8" fill="#38bdf8" />
+                                <rect x="52" y="10" width="32" height="8" rx="4" fill="white" fill-opacity="0.85" />
+                                {{-- Isi Dokumen Laporan --}}
+                                <rect x="22" y="42" width="54" height="10" rx="5" fill="#0F3460" fill-opacity="0.22" />
+                                <rect x="22" y="64" width="92" height="8" rx="4" fill="#16213E" fill-opacity="0.12" />
+                                <rect x="22" y="82" width="76" height="8" rx="4" fill="#16213E" fill-opacity="0.12" />
+                                <rect x="22" y="100" width="84" height="8" rx="4" fill="#16213E" fill-opacity="0.12" />
+                                {{-- Status Terverifikasi pada Dokumen --}}
+                                <rect x="22" y="128" width="92" height="38" rx="10" fill="#50cd89" fill-opacity="0.14" />
+                                <circle cx="42" cy="147" r="11" fill="#50cd89" />
+                                <path d="M37 147 L40.5 150.5 L47.5 143.5" stroke="white" stroke-width="2.5"
+                                    stroke-linecap="round" stroke-linejoin="round" />
+                                <rect x="60" y="140" width="42" height="7" rx="3.5" fill="#0F3460" fill-opacity="0.3" />
+                                <rect x="60" y="151" width="28" height="6" rx="3" fill="#0F3460" fill-opacity="0.16" />
+                            </g>
+
+                            {{-- Megafon / Ikon Suara Aspirasi & Pengaduan --}}
+                            <g transform="translate(185, 28) rotate(8)">
+                                <circle cx="72" cy="68" r="54" fill="white" fill-opacity="0.96"
+                                    style="filter: drop-shadow(0 15px 25px rgba(0,0,0,0.14));" />
+                                {{-- Body Megafon --}}
+                                <path d="M44 62 L58 62 L88 44 L88 92 L58 74 L44 74 C40.5 74 38 71.5 38 68 C38 64.5 40.5 62 44 62 Z"
+                                    fill="#009ef7" />
+                                <path d="M88 44 C93 44 96 54 96 68 C96 82 93 92 88 92 Z" fill="#0F3460" fill-opacity="0.85" />
+                                {{-- Gagang Megafon --}}
+                                <path d="M48 74 L53 90 C54 93 51.5 95 48.5 95 L45 95 C42.5 95 40.5 93 40 90 L38 74 Z"
+                                    fill="#f79009" />
+                                {{-- Gelombang Suara --}}
+                                <path d="M103 57 C107 61 107 75 103 79" stroke="#f79009" stroke-width="3.5"
+                                    stroke-linecap="round" />
+                                <path d="M111 50 C118 58 118 78 111 86" stroke="#f79009" stroke-width="3.5"
+                                    stroke-linecap="round" stroke-opacity="0.65" />
+                            </g>
+
+                            {{-- Kartu Tindak Lanjut & Perisai Layanan (Shield Tick) --}}
+                            <g transform="translate(182, 168) rotate(-5)">
+                                <rect x="0" y="0" width="154" height="122" rx="16" fill="white"
+                                    fill-opacity="0.96" style="filter: drop-shadow(0 20px 30px rgba(0,0,0,0.16));" />
+                                {{-- Ikon Shield Check --}}
+                                <path d="M44 26 L68 35 V55 C68 72 57.5 85.5 44 91 C30.5 85.5 20 72 20 55 V35 L44 26 Z"
+                                    fill="#009ef7" fill-opacity="0.16" stroke="#009ef7" stroke-width="2.5" />
+                                <path d="M35 57 L41.5 63.5 L54 50" stroke="#009ef7" stroke-width="3.5"
+                                    stroke-linecap="round" stroke-linejoin="round" />
+                                {{-- Bar Indikator Penyelesaian --}}
+                                <rect x="82" y="34" width="52" height="10" rx="5" fill="#16213E" fill-opacity="0.28" />
+                                <rect x="82" y="52" width="38" height="8" rx="4" fill="#16213E" fill-opacity="0.15" />
+                                <rect x="82" y="70" width="52" height="8" rx="4" fill="#e2e8f0" />
+                                <rect x="82" y="70" width="40" height="8" rx="4" fill="#50cd89" />
+                                <circle cx="126" cy="95" r="7" fill="#f79009" />
+                                <rect x="82" y="91" width="34" height="8" rx="4" fill="#16213E" fill-opacity="0.2" />
+                            </g>
+
+                            {{-- Sparkle & Aksen Dekoratif --}}
+                            <path d="M40 232 L46 250 L64 256 L46 262 L40 280 L34 262 L16 256 L34 250 Z" fill="white"
+                                fill-opacity="0.9" />
+                            <path d="M326 84 L330 96 L342 100 L330 104 L326 116 L322 104 L310 100 L322 96 Z" fill="white"
+                                fill-opacity="0.7" />
+                            <circle cx="80" cy="40" r="6" fill="white" fill-opacity="0.6" />
+                            <circle cx="315" cy="285" r="8" fill="white" fill-opacity="0.5" />
+                        </svg>
+
+                        <div class="position-relative" style="z-index: 1;">
+                            @php
+                                $jam = (int) date('G');
+                                $sapaan =
+                                    $jam < 11
+                                        ? 'Selamat Pagi'
+                                        : ($jam < 15
+                                            ? 'Selamat Siang'
+                                            : ($jam < 18
+                                                ? 'Selamat Sore'
+                                                : 'Selamat Malam'));
+                                $namaUser = $user->nama ?? ($user->name ?? 'Admin');
+                            @endphp
+
+                            <div class="d-flex align-items-center gap-4">
+                                <div class="avatar-initial">
+                                    {{ strtoupper(substr($namaUser, 0, 1)) }}
+                                </div>
+                                <div>
+                                    <div class="text-white opacity-75 fs-5 mb-1 fw-medium tracking-wide">
+                                        {{ $sapaan }},
                                     </div>
+                                    <h1 class="text-white fw-bolder mb-0 display-6" style="letter-spacing: -0.5px;">
+                                        {{ $namaUser }}
+                                    </h1>
+                                </div>
+                            </div>
+
+                            <p class="text-white opacity-90 fs-5 mt-6 mb-6"
+                                style="line-height: 1.6; max-width: 620px; font-weight: 300;">
+                                Selamat datang di Dashboard Admin E-Lapor UNUJA. Pantau laporan pengaduan masuk,
+                                tindak lanjut unit kerja, dan analitik penanganan layanan kampus secara terpusat.
+                            </p>
+
+                            <div class="d-flex flex-wrap gap-3 align-items-center position-relative" style="z-index: 10;">
+                                <div class="d-flex align-items-center text-white bg-white bg-opacity-10 px-4 py-2 rounded-pill border border-white border-opacity-20"
+                                    style="backdrop-filter: blur(10px);">
+                                    <i class="fa-solid fa-building-columns fs-6 me-2 opacity-75"></i>
+                                    <span class="fw-semibold fs-7">{{ $meta['total_unit'] ?? 0 }} Unit Aktif</span>
+                                </div>
+
+                                <div class="d-flex align-items-center text-white bg-white bg-opacity-10 px-4 py-2 rounded-pill border border-white border-opacity-20"
+                                    style="backdrop-filter: blur(10px);">
+                                    <i class="fa-solid fa-user-shield fs-6 me-2 opacity-75"></i>
+                                    <span class="fw-semibold fs-7">{{ $meta['total_user'] ?? 0 }} Pengguna</span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    {{-- 5 CARD STATUS LAPORAN (DESAIN BARU GAYA TRACER STUDY) --}}
+                    <div class="row g-5 g-xl-8 mb-8">
+                        <div class="col-xl col-md-6 animate-fade-in-up delay-200">
+                            <div class="card stat-card shadow-sm h-100 border border-dashed border-gray-500 bg-secondary"
+                                onclick="window.location.href='{{ route('admin.history-laporan.index') }}'">
+                                <div class="card-body d-flex align-items-center">
+                                    <div class="stat-icon bg-body shadow-sm me-4 icon-glow-dark">
+                                        <i class="fa-solid fa-layer-group fs-2x text-gray-800"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-gray-600 fw-semibold fs-7 mb-1">Total Masuk</div>
+                                        <div class="text-gray-900 fw-bolder fs-2x">
+                                            {{ number_format($stats['total'] ?? 0, 0, ',', '.') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl col-md-6 animate-fade-in-up delay-200">
+                            <div class="card stat-card shadow-sm h-100 border border-dashed border-warning bg-light-warning"
+                                onclick="window.location.href='{{ route('admin.history-laporan.index', ['status' => 'menunggu']) }}'">
+                                <div class="card-body d-flex align-items-center">
+                                    <div class="stat-icon bg-body shadow-sm me-4 icon-glow-warning">
+                                        <i class="fa-solid fa-hourglass-half fs-2x text-warning"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-gray-600 fw-semibold fs-7 mb-1">Menunggu Respons</div>
+                                        <div class="text-gray-900 fw-bolder fs-2x">
+                                            {{ number_format($stats['menunggu'] ?? 0, 0, ',', '.') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl col-md-6 animate-fade-in-up delay-300">
+                            <div class="card stat-card shadow-sm h-100 border border-dashed border-primary bg-light-primary"
+                                onclick="window.location.href='{{ route('admin.history-laporan.index', ['status' => 'diproses']) }}'">
+                                <div class="card-body d-flex align-items-center">
+                                    <div class="stat-icon bg-body shadow-sm me-4 icon-glow-primary">
+                                        <i class="fa-solid fa-gears fs-2x text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-gray-600 fw-semibold fs-7 mb-1">Diproses</div>
+                                        <div class="text-gray-900 fw-bolder fs-2x">
+                                            {{ number_format($stats['diproses'] ?? 0, 0, ',', '.') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl col-md-6 animate-fade-in-up delay-400">
+                            <div class="card stat-card shadow-sm h-100 border border-dashed border-success bg-light-success"
+                                onclick="window.location.href='{{ route('admin.history-laporan.index', ['status' => 'selesai']) }}'">
+                                <div class="card-body d-flex align-items-center">
+                                    <div class="stat-icon bg-body shadow-sm me-4 icon-glow-success">
+                                        <i class="fa-solid fa-circle-check fs-2x text-success"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-gray-600 fw-semibold fs-7 mb-1">Selesai</div>
+                                        <div class="text-gray-900 fw-bolder fs-2x">
+                                            {{ number_format($stats['selesai'] ?? 0, 0, ',', '.') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xl col-md-6 animate-fade-in-up delay-500">
+                            <div class="card stat-card shadow-sm h-100 border border-dashed border-danger bg-light-danger"
+                                onclick="window.location.href='{{ route('admin.history-laporan.index', ['status' => 'ditolak']) }}'">
+                                <div class="card-body d-flex align-items-center">
+                                    <div class="stat-icon bg-body shadow-sm me-4 icon-glow-danger">
+                                        <i class="fa-solid fa-circle-xmark fs-2x text-danger"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-gray-600 fw-semibold fs-7 mb-1">Ditolak</div>
+                                        <div class="text-gray-900 fw-bolder fs-2x">
+                                            {{ number_format($stats['ditolak'] ?? 0, 0, ',', '.') }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- PINTASAN CEPAT CARD (Gaya Tracer Study) --}}
+                    <div class="row g-5 g-xl-8 mb-8 animate-fade-in-up delay-400">
+                        <div class="col-12">
+                            <div class="card shadow-sm border border-dashed border-dark" style="border-radius: 1.25rem;">
+                                <div class="card-header border-0 pt-6">
+                                    <div class="card-title">
+                                        <div class="d-flex align-items-center">
+                                            <div class="stat-icon bg-primary bg-opacity-10 me-4 icon-glow-primary p-3 rounded-3"
+                                                style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+                                                <i class="fa-solid fa-bolt fs-2x text-primary"></i>
+                                            </div>
+                                            <div>
+                                                <span class="card-label fw-bolder fs-4 text-gray-900">Pintasan Cepat</span>
+                                                <span class="text-gray-600 fw-semibold fs-7 d-block mt-1">
+                                                    Akses cepat ke fitur utama pengelolaan laporan & analitik E-Lapor
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body pb-6">
+                                    <div class="row g-4">
+                                        <div class="col-md-6 col-lg-4">
+                                            <a href="{{ route('admin.laporan.index') }}"
+                                                class="btn btn-outline btn-outline-dashed pintasan-btn pintasan-primary p-7 d-flex align-items-center mb-0 w-100"
+                                                style="border-radius: 1rem;">
+                                                <i class="fa-solid fa-clipboard-list fs-2x me-4 text-primary"></i>
+                                                <div class="text-start">
+                                                    <span class="d-block fw-bold fs-5 text-gray-800 pintasan-title"
+                                                        style="transition: color 0.3s ease;">Kelola Laporan</span>
+                                                    <span class="d-block fw-semibold fs-7 text-gray-600 mt-1">
+                                                        Verifikasi & disposisi laporan masuk
+                                                    </span>
+                                                </div>
+                                            </a>
+                                        </div>
+
+                                        <div class="col-md-6 col-lg-4">
+                                            <a href="{{ route('admin.statistik-unit.index') }}"
+                                                class="btn btn-outline btn-outline-dashed pintasan-btn pintasan-info p-7 d-flex align-items-center mb-0 w-100"
+                                                style="border-radius: 1rem;">
+                                                <i class="fa-solid fa-chart-pie fs-2x me-4 text-info"></i>
+                                                <div class="text-start">
+                                                    <span class="d-block fw-bold fs-5 text-gray-800 pintasan-title"
+                                                        style="transition: color 0.3s ease;">Statistik & Analitik</span>
+                                                    <span class="d-block fw-semibold fs-7 text-gray-600 mt-1">
+                                                        Eksplorasi grafik & kinerja unit
+                                                    </span>
+                                                </div>
+                                            </a>
+                                        </div>
+
+                                        <div class="col-md-6 col-lg-4">
+                                            <a href="{{ route('admin.history-laporan.index') }}"
+                                                class="btn btn-outline btn-outline-dashed pintasan-btn pintasan-success p-7 d-flex align-items-center mb-0 w-100"
+                                                style="border-radius: 1rem;">
+                                                <i class="fa-solid fa-clock-rotate-left fs-2x me-4 text-success"></i>
+                                                <div class="text-start">
+                                                    <span class="d-block fw-bold fs-5 text-gray-800 pintasan-title"
+                                                        style="transition: color 0.3s ease;">History Laporan</span>
+                                                    <span class="d-block fw-semibold fs-7 text-gray-600 mt-1">
+                                                        Pantau riwayat & tindak lanjut
+                                                    </span>
+                                                </div>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- TABEL LAPORAN TERBARU (Gaya Tracer Study) --}}
+                    <div class="card shadow-sm border border-dashed border-dark animate-fade-in-up delay-500"
+                        style="border-radius: 1.25rem; animation-delay: 600ms">
+                        <div class="card-header border-0 pt-6">
+                            <div class="card-title">
+                                <div>
+                                    <span class="card-label fw-bolder fs-4 text-gray-900">Laporan Terbaru</span>
+                                    <span class="text-gray-600 fw-semibold fs-7 d-block mt-1">
+                                        Data pengaduan dan aspirasi terbaru yang masuk ke sistem E-Lapor
+                                    </span>
                                 </div>
                             </div>
                             <div class="card-toolbar">
-                                <div class="d-flex align-items-center gap-3">
-                                    <div class="d-flex align-items-center fw-bold px-4 py-2"
-                                        style="background-color: #F8F9FA; color: #64748B; border-radius: 6px; font-size: 0.95rem;">
-                                        <i class="ki-duotone ki-bank me-2" style="color: #64748B;"><span
-                                                class="path1"></span><span class="path2"></span></i>
-                                        {{ $meta['total_unit'] ?? 0 }} Unit Aktif
-                                    </div>
-                                    <div class="d-flex align-items-center fw-bold px-4 py-2"
-                                        style="background-color: #F8F9FA; color: #64748B; border-radius: 6px; font-size: 0.95rem;">
-                                        <i class="ki-duotone ki-profile-user me-2" style="color: #64748B;"><span
-                                                class="path1"></span><span class="path2"></span><span
-                                                class="path3"></span><span class="path4"></span></i>
-                                        {{ $meta['total_user'] ?? 0 }} Pengguna
-                                    </div>
-                                </div>
+                                <a href="{{ route('admin.history-laporan.index') }}" class="btn btn-sm btn-light-primary">
+                                    Lihat Semua
+                                    <i class="fa-solid fa-arrow-right ms-2 fs-7"></i>
+                                </a>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="row g-5 g-xl-10 mb-5">
-                        <div class="col-xl col-md-6">
-                            <a href="{{ route('admin.history-laporan.index') }}"
-                                class="card bg-secondary border border-dashed border-gray-400 shadow-sm hover-elevate-up text-decoration-none h-md-100">
-                                <div class="card-body p-4 d-flex flex-column">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span class="symbol symbol-40px">
-                                            <span class="symbol-label bg-dark shadow-sm">
-                                                <i class="ki-duotone ki-element-11 text-white fs-3">
-                                                    <span class="path1"></span>
-                                                    <span class="path2"></span>
-                                                    <span class="path3"></span>
-                                                    <span class="path4"></span>
-                                                </i>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="pt-4">
-                                        <div class="fw-bold fs-2x text-gray-900">{{ $stats['total'] ?? 0 }}</div>
-                                        <div class="fw-semibold text-gray-700 mt-1 fs-7">Total Masuk</div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-
-                        <div class="col-xl col-md-6">
-                            <a href="{{ route('admin.history-laporan.index', ['status' => 'menunggu']) }}"
-                                class="card bg-light-warning border border-dashed border-gray-400 shadow-sm hover-elevate-up text-decoration-none h-md-100">
-                                <div class="card-body p-4 d-flex flex-column">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span class="symbol symbol-40px">
-                                            <span class="symbol-label bg-warning shadow-sm">
-                                                <i class="ki-duotone ki-time text-white fs-3">
-                                                    <span class="path1"></span>
-                                                    <span class="path2"></span>
-                                                </i>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="pt-4">
-                                        <div class="fw-bold fs-2x text-gray-900">{{ $stats['menunggu'] ?? 0 }}</div>
-                                        <div class="fw-semibold text-gray-700 mt-1 fs-7">Menunggu Respons</div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-
-                        <div class="col-xl col-md-6">
-                            <a href="{{ route('admin.history-laporan.index', ['status' => 'diproses']) }}"
-                                class="card bg-light-primary border border-dashed border-gray-400 shadow-sm hover-elevate-up text-decoration-none h-md-100">
-                                <div class="card-body p-4 d-flex flex-column">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span class="symbol symbol-40px">
-                                            <span class="symbol-label bg-primary shadow-sm">
-                                                <i class="ki-duotone ki-timer text-white fs-3">
-                                                    <span class="path1"></span>
-                                                    <span class="path2"></span>
-                                                </i>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="pt-4">
-                                        <div class="fw-bold fs-2x text-gray-900">{{ $stats['diproses'] ?? 0 }}</div>
-                                        <div class="fw-semibold text-gray-700 mt-1 fs-7">Diproses</div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-
-                        <div class="col-xl col-md-6">
-                            <a href="{{ route('admin.history-laporan.index', ['status' => 'selesai']) }}"
-                                class="card bg-light-success border border-dashed border-gray-400 shadow-sm hover-elevate-up text-decoration-none h-md-100">
-                                <div class="card-body p-4 d-flex flex-column">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span class="symbol symbol-40px">
-                                            <span class="symbol-label bg-success shadow-sm">
-                                                <i class="ki-duotone ki-verify text-white fs-3">
-                                                    <span class="path1"></span>
-                                                    <span class="path2"></span>
-                                                </i>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="pt-4">
-                                        <div class="fw-bold fs-2x text-gray-900">{{ $stats['selesai'] ?? 0 }}</div>
-                                        <div class="fw-semibold text-gray-700 mt-1 fs-7">Selesai</div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-
-                        <div class="col-xl col-md-6">
-                            <a href="{{ route('admin.history-laporan.index', ['status' => 'ditolak']) }}"
-                                class="card bg-light-danger border border-dashed border-gray-400 shadow-sm hover-elevate-up text-decoration-none h-md-100">
-                                <div class="card-body p-4 d-flex flex-column">
-                                    <div class="d-flex align-items-center justify-content-between">
-                                        <span class="symbol symbol-40px">
-                                            <span class="symbol-label bg-danger shadow-sm">
-                                                <i class="ki-duotone ki-cross-circle text-white fs-3">
-                                                    <span class="path1"></span>
-                                                    <span class="path2"></span>
-                                                </i>
-                                            </span>
-                                        </span>
-                                    </div>
-                                    <div class="pt-4">
-                                        <div class="fw-bold fs-2x text-gray-900">{{ $stats['ditolak'] ?? 0 }}</div>
-                                        <div class="fw-semibold text-gray-700 mt-1 fs-7">Ditolak</div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-
-                    <div class="row g-5 g-xl-10 mb-5">
-                        <div class="col-xl-8">
-                            <div class="card h-md-100 border border-dashed border-gray-400">
-                                <div class="card-body">
-                                    <div class="text-gray-900 fw-bolder fs-5 mb-4">Distribusi Status Laporan</div>
-                                    <div
-                                        class="position-relative d-flex align-items-center justify-content-center pt-2 pb-4">
-                                        <div class="position-relative mx-auto" style="width: 240px; height: 240px;">
-                                            <canvas id="adminStatusChart"></canvas>
-                                            <div class="position-absolute top-50 start-50 translate-middle text-center"
-                                                style="pointer-events: none;">
-                                                <div class="text-muted fw-bold fs-8 text-uppercase">Total</div>
-                                                <div class="text-gray-900 fw-bolder fs-1">{{ $stats['total'] ?? 0 }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="d-grid gap-3" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
-                                        <div
-                                            class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="w-10px h-10px rounded-circle flex-shrink-0"
-                                                    style="background:#ffc700"></span>
-                                                <span class="text-gray-600 fw-bold fs-6">Menunggu Respons</span>
-                                            </div>
-                                            <span
-                                                class="text-gray-900 fw-bolder text-nowrap">{{ $stats['menunggu'] ?? 0 }}</span>
-                                        </div>
-                                        <div
-                                            class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="w-10px h-10px rounded-circle flex-shrink-0"
-                                                    style="background:#009ef7"></span>
-                                                <span class="text-gray-600 fw-bold fs-6">Diproses</span>
-                                            </div>
-                                            <span
-                                                class="text-gray-900 fw-bolder text-nowrap">{{ $stats['diproses'] ?? 0 }}</span>
-                                        </div>
-                                        <div
-                                            class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="w-10px h-10px rounded-circle flex-shrink-0"
-                                                    style="background:#50cd89"></span>
-                                                <span class="text-gray-600 fw-bold fs-6">Selesai</span>
-                                            </div>
-                                            <span
-                                                class="text-gray-900 fw-bolder text-nowrap">{{ $stats['selesai'] ?? 0 }}</span>
-                                        </div>
-                                        <div
-                                            class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="w-10px h-10px rounded-circle flex-shrink-0"
-                                                    style="background:#f1416c"></span>
-                                                <span class="text-gray-600 fw-bold fs-6">Ditolak</span>
-                                            </div>
-                                            <span
-                                                class="text-gray-900 fw-bolder text-nowrap">{{ $stats['ditolak'] ?? 0 }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-xl-4">
-                            <div class="card h-md-100 border border-dashed border-gray-400">
-                                <div class="card-body">
-                                    <div class="text-gray-900 fw-bolder fs-5 mb-4">Tipe Pelapor</div>
-                                    <div
-                                        class="position-relative d-flex align-items-center justify-content-center pt-2 pb-4">
-                                        <div class="position-relative mx-auto" style="width:220px;height:220px;">
-                                            <canvas id="tipePelaporChart"></canvas>
-                                            <div class="position-absolute top-50 start-50 translate-middle text-center"
-                                                style="pointer-events: none;">
-                                                <div class="text-muted fw-bold fs-8 text-uppercase">Total</div>
-                                                <div class="text-gray-900 fw-bolder fs-1">{{ $stats['total'] ?? 0 }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div id="tipePelaporLegend" class="d-flex flex-column gap-3"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row g-5 g-xl-10 mb-5">
-                        <div class="col-lg-8">
-                            <div class="card h-md-100 border border-dashed border-gray-400">
-                                <div class="card-body">
-                                    <div class="d-flex align-items-center justify-content-between mb-2">
-                                        <div>
-                                            <div class="text-gray-900 fw-bolder fs-5 mb-4">Tren Laporan Bulanan</div>
-                                            <div class="text-muted fs-7">Jumlah laporan masuk per bulan — 12 bulan terakhir
-                                            </div>
-                                        </div>
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-icon btn-light-primary flex-shrink-0"
-                                                data-bs-toggle="dropdown" title="Download">
-                                                <i class="fas fa-bars fs-4"></i>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end min-w-125px">
-                                                <li><a class="dropdown-item"
-                                                        onclick="downloadChart('trenChart', 'Tren Bulanan', 'png')"
-                                                        href="javascript:void(0)">PNG</a></li>
-                                                <li><a class="dropdown-item"
-                                                        onclick="downloadChart('trenChart', 'Tren Bulanan', 'jpeg')"
-                                                        href="javascript:void(0)">JPEG</a></li>
-                                                <li><a class="dropdown-item"
-                                                        onclick="downloadChart('trenChart', 'Tren Bulanan', 'pdf')"
-                                                        href="javascript:void(0)">PDF</a></li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                    <div class="position-relative w-100" style="height: 300px;">
-                                        <canvas id="trenChart"></canvas>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-lg-4">
-                            <div class="card h-md-100 border border-dashed border-gray-400">
-                                <div class="card-body">
-                                    <div class="text-gray-900 fw-bolder fs-5 mb-4">Privasi Laporan</div>
-                                    <div
-                                        class="position-relative d-flex align-items-center justify-content-center pt-2 pb-4">
-                                        <div class="position-relative mx-auto" style="width:220px;height:220px;">
-                                            <canvas id="privasiChart"></canvas>
-                                            <div class="position-absolute top-50 start-50 translate-middle text-center"
-                                                style="pointer-events: none;">
-                                                <div class="text-muted fw-bold fs-8 text-uppercase">Total</div>
-                                                <div class="text-gray-900 fw-bolder fs-1">{{ $stats['total'] ?? 0 }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="d-flex flex-column gap-3">
-                                        <div
-                                            class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="w-10px h-10px rounded-circle flex-shrink-0"
-                                                    style="background:#8b5cf6"></span>
-                                                <span class="text-gray-600 fw-bold fs-6">Anonim</span>
-                                            </div>
-                                            <span
-                                                class="text-gray-900 fw-bolder text-nowrap">{{ $anonimData['anonim'] ?? 0 }}</span>
-                                        </div>
-                                        <div
-                                            class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="w-10px h-10px rounded-circle flex-shrink-0"
-                                                    style="background:#f59e0b"></span>
-                                                <span class="text-gray-600 fw-bold fs-6">Rahasia</span>
-                                            </div>
-                                            <span
-                                                class="text-gray-900 fw-bolder text-nowrap">{{ $anonimData['rahasia'] ?? 0 }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="row g-5 g-xl-10 mb-5">
-                        <div class="col-12">
-                            <div class="card h-md-100 border border-dashed border-gray-400">
-                                <div class="card-body">
-                                    <div
-                                        class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-6">
-                                        <div>
-                                            <div class="text-gray-900 fw-bolder fs-5 mb-4">Filter Unit Laporan</div>
-                                            <div class="text-muted fs-7">Pilih unit untuk melihat grafik laporan per
-                                                kategori dan sub kategori</div>
-                                        </div>
-                                        <div>
-                                            <select id="unitSelect" class="form-select form-select-sm w-400px"
-                                                data-control="select2" data-placeholder="Pilih Unit">
-                                                <option value="">-- Pilih Unit --</option>
-                                                @foreach ($units as $unit)
-                                                    <option value="{{ $unit->id_unit }}">{{ $unit->nama_unit }}
-                                                        ({{ $unit->singkatan }})
-                                                    </option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <div id="chartPlaceholder" class="text-center py-12">
-                                        <div class="mb-4">
-                                            <i class="ki-duotone ki-chart-line fs-3x text-muted">
-                                                <span class="path1"></span>
-                                                <span class="path2"></span>
-                                            </i>
-                                        </div>
-                                        <h4 class="text-gray-700 fw-bold">Pilih Unit Terlebih Dahulu</h4>
-                                        <p class="text-gray-400 fs-6">Silakan pilih unit pada opsi di atas untuk melihat
-                                            data grafik kategori dan sub kategori.</p>
-                                    </div>
-
-                                    <div id="chartsContainer" class="d-none">
-                                        <div class="row g-5">
-                                            <div class="col-12">
-                                                <div class="card border border-dashed border-gray-300">
-                                                    <div class="card-body">
-                                                        <div
-                                                            class="d-flex align-items-center justify-content-between mb-5">
-                                                            <h3 class="card-title fw-bold text-gray-800 fs-5 mb-0">Laporan
-                                                                per Kategori</h3>
-                                                            <div class="dropdown">
-                                                                <button
-                                                                    class="btn btn-sm btn-icon btn-light-primary flex-shrink-0"
-                                                                    data-bs-toggle="dropdown" title="Download">
-                                                                    <i class="fas fa-bars fs-4"></i>
-                                                                </button>
-                                                                <ul class="dropdown-menu dropdown-menu-end min-w-125px">
-                                                                    <li><a class="dropdown-item"
-                                                                            onclick="downloadChart('kategoriUnitChart', 'Per Kategori', 'png')"
-                                                                            href="javascript:void(0)">PNG</a></li>
-                                                                    <li><a class="dropdown-item"
-                                                                            onclick="downloadChart('kategoriUnitChart', 'Per Kategori', 'jpeg')"
-                                                                            href="javascript:void(0)">JPEG</a></li>
-                                                                    <li><a class="dropdown-item"
-                                                                            onclick="downloadChart('kategoriUnitChart', 'Per Kategori', 'pdf')"
-                                                                            href="javascript:void(0)">PDF</a></li>
-                                                                </ul>
-                                                            </div>
+                        <div class="separator my-3"></div>
+                        <div class="card-body pt-0">
+                            <div class="table-responsive">
+                                <table class="table align-middle table-row-dashed fs-6 gy-4">
+                                    <thead>
+                                        <tr class="text-start text-gray-400 fw-bolder fs-7 text-uppercase gs-0">
+                                            <th class="min-w-90px text-center">Aksi</th>
+                                            <th class="min-w-175px">Pelapor</th>
+                                            <th class="min-w-130px">Kode Tiket</th>
+                                            <th class="min-w-200px d-none d-md-table-cell">Judul & Kategori</th>
+                                            <th class="min-w-150px d-none d-lg-table-cell">Unit Tujuan</th>
+                                            <th class="min-w-140px">Tanggal Lapor</th>
+                                            <th class="min-w-100px">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="fw-bold text-gray-800">
+                                        @forelse ($recentHistory as $h)
+                                            @php
+                                                $l = $h->laporan;
+                                                $isAnon = $l?->is_anonymous === 'y';
+                                                $displayNama = $isAnon ? 'Pelapor Anonim' : ($l?->nama_pelapor ?: 'Tanpa Nama');
+                                                $initial = $isAnon ? 'A' : strtoupper(substr($displayNama, 0, 1));
+                                                $statusLower = strtolower($h->status ?? ($l?->status ?? 'menunggu'));
+                                                $badgeClass = match ($statusLower) {
+                                                    'selesai' => 'badge-success',
+                                                    'diproses', 'proses' => 'badge-primary',
+                                                    'ditolak' => 'badge-danger',
+                                                    default => 'badge-warning',
+                                                };
+                                                $statusLabel = ucfirst($statusLower);
+                                            @endphp
+                                            <tr>
+                                                <td class="text-center">
+                                                    <div class="d-inline-flex gap-1">
+                                                        <a href="javascript:void(0)"
+                                                            class="btn btn-sm btn-icon btn-light btn-active-light-info btn-show"
+                                                            data-id="{{ $h->id_history }}"
+                                                            data-bs-toggle="tooltip" title="Lihat Detail Laporan">
+                                                            <i class="fa-solid fa-eye text-primary"></i>
+                                                        </a>
+                                                        @if (!in_array($statusLower, ['selesai', 'ditolak']))
+                                                            <a href="{{ route('admin.history-laporan.edit', $h->id_history) }}"
+                                                                class="btn btn-sm btn-icon btn-light btn-active-light-warning"
+                                                                data-bs-toggle="tooltip" title="Tindak Lanjuti / Edit Laporan">
+                                                                <i class="fa-solid fa-pen-to-square text-warning"></i>
+                                                            </a>
+                                                        @endif
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="symbol symbol-40px symbol-circle me-3">
+                                                            <span
+                                                                class="symbol-label {{ $isAnon ? 'bg-secondary text-gray-700' : 'bg-primary bg-opacity-10 text-primary' }} fw-bolder">
+                                                                {{ $initial }}
+                                                            </span>
                                                         </div>
-                                                        <div style="position:relative; height:320px;">
-                                                            <canvas id="kategoriUnitChart"></canvas>
+                                                        <div>
+                                                            <div class="text-gray-800 fw-bolder">{{ $displayNama }}</div>
+                                                            <span class="text-muted fw-semibold fs-8">
+                                                                {{ $l?->tipe_pelapor ?: ($isAnon ? 'Identitas Dirahasiakan' : '-') }}
+                                                            </span>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-12">
-                                                <div class="card border border-dashed border-gray-300">
-                                                    <div class="card-body">
-                                                        <div
-                                                            class="d-flex align-items-center justify-content-between mb-5">
-                                                            <h3 class="card-title fw-bold text-gray-800 fs-5 mb-0">Laporan
-                                                                per Sub Kategori</h3>
-                                                            <div class="d-flex align-items-center gap-3">
-                                                                <div class="w-200px">
-                                                                    <select class="form-select form-select-sm w-100"
-                                                                        id="kategoriFilter" data-control="select2"
-                                                                        data-placeholder="Semua Kategori"
-                                                                        data-allow-clear="true">
-                                                                        <option></option>
-                                                                    </select>
-                                                                </div>
-                                                                <div class="dropdown">
-                                                                    <button
-                                                                        class="btn btn-sm btn-icon btn-light-primary flex-shrink-0"
-                                                                        data-bs-toggle="dropdown" title="Download">
-                                                                        <i class="fas fa-bars fs-4"></i>
-                                                                    </button>
-                                                                    <ul
-                                                                        class="dropdown-menu dropdown-menu-end min-w-125px">
-                                                                        <li><a class="dropdown-item"
-                                                                                onclick="downloadChart('subKategoriUnitChart', 'Per Sub Kategori', 'png')"
-                                                                                href="javascript:void(0)">PNG</a></li>
-                                                                        <li><a class="dropdown-item"
-                                                                                onclick="downloadChart('subKategoriUnitChart', 'Per Sub Kategori', 'jpeg')"
-                                                                                href="javascript:void(0)">JPEG</a></li>
-                                                                        <li><a class="dropdown-item"
-                                                                                onclick="downloadChart('subKategoriUnitChart', 'Per Sub Kategori', 'pdf')"
-                                                                                href="javascript:void(0)">PDF</a></li>
-                                                                    </ul>
-                                                                </div>
-                                                            </div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge badge-light-dark fw-bold fs-7">{{ $l?->kode_tiket ?? '-' }}</span>
+                                                </td>
+                                                <td class="d-none d-md-table-cell">
+                                                    <span class="text-gray-800 fw-bold text-truncate d-block"
+                                                        style="max-width: 240px;" title="{{ $l?->judul_laporan }}">
+                                                        {{ $l?->judul_laporan ?? '-' }}
+                                                    </span>
+                                                    <span class="text-gray-500 fw-semibold fs-8">
+                                                        {{ $l?->kategori?->nama_kategori ?? '-' }}
+                                                        @if ($l?->subKategori)
+                                                            &bull; {{ $l->subKategori->nama_sub }}
+                                                        @endif
+                                                    </span>
+                                                </td>
+                                                <td class="d-none d-lg-table-cell text-gray-600">
+                                                    @if ($l?->units && $l->units->count() > 0)
+                                                        <div class="d-flex flex-wrap gap-1">
+                                                            @foreach ($l->units->take(2) as $unit)
+                                                                <span class="badge badge-light-primary fw-semibold">
+                                                                    {{ $unit->singkatan ?: $unit->nama_unit }}
+                                                                </span>
+                                                            @endforeach
+                                                            @if ($l->units->count() > 2)
+                                                                <span class="badge badge-light fw-semibold">+{{ $l->units->count() - 2 }}</span>
+                                                            @endif
                                                         </div>
-                                                        <div style="position:relative; height:420px;">
-                                                            <canvas id="subKategoriUnitChart"></canvas>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                                    @else
+                                                        <span class="text-muted">-</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-gray-600">
+                                                    {{ $l?->created_at ? $l->created_at->translatedFormat('d F Y, H:i') . ' WIB' : '-' }}
+                                                </td>
+                                                <td>
+                                                    <span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr>
+                                                <td colspan="7" class="text-center text-gray-500 py-8">
+                                                    <i class="fa-solid fa-inbox fs-2x mb-3 d-block text-gray-300"></i>
+                                                    <span class="fw-semibold">Belum ada data history laporan pengaduan</span>
+                                                </td>
+                                            </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -447,547 +727,39 @@
                 </div>
             </div>
 
+            @include('admin.history-laporan.show')
             @include('layouts.footer')
         </div>
     </div>
 @endsection
 
 @section('js')
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    @include('admin.history-laporan.script.show')
+
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // Chart instances for dynamic updates
-            let adminStatusChartInstance = null;
-            let trenChartInstance = null;
-            let tipePelaporChartInstance = null;
-            let privasiChartInstance = null;
-            let kategoriUnitChartInstance = null;
-            let subKategoriUnitChartInstance = null;
-
-            const cssVar = function(name, fallback) {
-                const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-                return value || fallback;
-            };
-
-            const colors = {
-                primary: cssVar('--bs-primary', '#009ef7'),
-                success: cssVar('--bs-success', '#50cd89'),
-                info: cssVar('--bs-info', '#7239ea'),
-                warning: cssVar('--bs-warning', '#ffc700'),
-                danger: cssVar('--bs-danger', '#f1416c'),
-                dark: cssVar('--bs-dark', '#181c32'),
-                body: cssVar('--bs-body-bg', '#ffffff'),
-                gray100: cssVar('--bs-gray-100', '#f5f8fa'),
-                gray200: cssVar('--bs-gray-200', '#eff2f5'),
-                gray300: cssVar('--bs-gray-300', '#e4e6ef'),
-                gray500: cssVar('--bs-gray-500', '#a1a5b7'),
-                gray600: cssVar('--bs-gray-600', '#7e8299'),
-                gray700: cssVar('--bs-gray-700', '#5e6278')
-            };
-
-            Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-            Chart.defaults.color = colors.gray500;
-            Chart.defaults.borderColor = colors.gray200;
-
-            const palette = [
-                colors.primary, colors.success, colors.info, colors.warning,
-                colors.danger, '#7239ea', '#43ced7', '#ff6f1e'
-            ];
-
-            const tooltipOptions = {
-                backgroundColor: colors.dark,
-                titleColor: colors.body,
-                bodyColor: colors.gray500,
-                padding: 12,
-                cornerRadius: 8,
-                displayColors: true,
-                boxPadding: 5
-            };
-
-            const chartElement = document.getElementById('adminStatusChart');
-
-            if (chartElement && typeof Chart !== 'undefined') {
-                adminStatusChartInstance = new Chart(chartElement, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Menunggu Respons', 'Diproses', 'Selesai', 'Ditolak'],
-                        datasets: [{
-                            data: [
-                                {{ $stats['menunggu'] ?? 0 }},
-                                {{ $stats['diproses'] ?? 0 }},
-                                {{ $stats['selesai'] ?? 0 }},
-                                {{ $stats['ditolak'] ?? 0 }}
-                            ],
-                            backgroundColor: [colors.warning, colors.primary, colors.success, colors
-                                .danger
-                            ],
-                            borderColor: colors.body,
-                            borderWidth: 6,
-                            hoverOffset: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '68%',
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: tooltipOptions
-                        }
-                    }
-                });
-            }
-
-            function rgba(hex, alpha) {
-                const value = hex.replace('#', '');
-                const r = parseInt(value.substring(0, 2), 16);
-                const g = parseInt(value.substring(2, 4), 16);
-                const b = parseInt(value.substring(4, 6), 16);
-                return `rgba(${r},${g},${b},${alpha})`;
-            }
-
-            // 1. Tren Laporan Bulanan
-            const trenChartEl = document.getElementById('trenChart');
-            if (trenChartEl) {
-                const trenLabels = {!! json_encode(collect($bulanData)->pluck('bulan')) !!};
-                const trenData = {!! json_encode(collect($bulanData)->pluck('jumlah')) !!};
-
-                trenChartInstance = new Chart(trenChartEl, {
-                    type: 'line',
-                    data: {
-                        labels: trenLabels,
-                        datasets: [{
-                            label: 'Laporan',
-                            data: trenData,
-                            borderColor: colors.success,
-                            backgroundColor: rgba(colors.success, .12),
-                            borderWidth: 3,
-                            fill: true,
-                            tension: .42,
-                            pointBackgroundColor: colors.success,
-                            pointBorderColor: colors.body,
-                            pointBorderWidth: 2,
-                            pointRadius: 4,
-                            pointHoverRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: tooltipOptions
-                        },
-                        scales: {
-                            x: {
-                                grid: {
-                                    display: false
-                                },
-                                ticks: {
-                                    color: colors.gray500
-                                }
-                            },
-                            y: {
-                                beginAtZero: true,
-                                grid: {
-                                    color: colors.gray200,
-                                    borderDash: [5, 5]
-                                },
-                                ticks: {
-                                    stepSize: 1,
-                                    color: colors.gray500
-                                }
-                            }
-                        }
-                    }
-                });
-            }
-
-            // 2. Tipe Pelapor
-            const tipePelaporChartEl = document.getElementById('tipePelaporChart');
-            if (tipePelaporChartEl) {
-                const tipeLabels = {!! json_encode($tipePelapor->pluck('tipe_pelapor')) !!};
-                const tipeData = {!! json_encode($tipePelapor->pluck('jumlah')) !!};
-                const tipeColorMap = {
-                    'Dosen': '#2563eb',
-                    'Mahasiswa': '#7c3aed',
-                    'Tenaga Pendidik': '#059669',
-                    'Masyarakat/Umum': '#d97706'
-                };
-                const tipeColors = tipeLabels.map(label => tipeColorMap[label] || colors.danger);
-
-                tipePelaporChartInstance = new Chart(tipePelaporChartEl, {
-                    type: 'doughnut',
-                    data: {
-                        labels: tipeLabels,
-                        datasets: [{
-                            data: tipeData,
-                            backgroundColor: tipeColors,
-                            borderColor: colors.body,
-                            borderWidth: 4,
-                            hoverOffset: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '68%',
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: tooltipOptions
-                        }
-                    }
-                });
-
-                const legendContainer = document.getElementById('tipePelaporLegend');
-                if (legendContainer) {
-                    legendContainer.innerHTML = tipeLabels.map((label, i) => `
-                        <div class="d-flex align-items-center justify-content-between gap-3 px-4 py-3 bg-light border border-dashed border-gray-300 rounded-3">
-                            <div class="d-flex align-items-center gap-2">
-                                <span class="w-10px h-10px rounded-circle flex-shrink-0" style="background:${tipeColors[i]}"></span>
-                                <span class="text-gray-600 fw-bold fs-6">${label}</span>
-                            </div>
-                            <span class="text-gray-900 fw-bolder text-nowrap">${tipeData[i]}</span>
-                        </div>
-                    `).join('');
+        @if ($message = Session::get('success'))
+            Swal.fire({
+                title: "Berhasil!",
+                text: "{{ $message }}",
+                icon: "success",
+                buttonsStyling: false,
+                confirmButtonText: "Ok",
+                customClass: {
+                    confirmButton: "btn btn-primary"
                 }
-            }
-
-            // 3. Privasi Laporan
-            const privasiChartEl = document.getElementById('privasiChart');
-            if (privasiChartEl) {
-                const anonData = [{{ $anonimData['anonim'] ?? 0 }}, {{ $anonimData['rahasia'] ?? 0 }}];
-                const anonLabels = ['Anonim', 'Rahasia'];
-                const anonColors = ['#8b5cf6', '#f59e0b'];
-
-                privasiChartInstance = new Chart(privasiChartEl, {
-                    type: 'doughnut',
-                    data: {
-                        labels: anonLabels,
-                        datasets: [{
-                            data: anonData,
-                            backgroundColor: anonColors,
-                            borderColor: colors.body,
-                            borderWidth: 4,
-                            hoverOffset: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '68%',
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: tooltipOptions
-                        }
-                    }
-                });
-            }
-
-            // 4. Filter Unit AJAX & Charts
-            const unitSelect = document.getElementById('unitSelect');
-            const chartPlaceholder = document.getElementById('chartPlaceholder');
-            const chartsContainer = document.getElementById('chartsContainer');
-
-            let isFetching = false;
-
-            if (unitSelect) {
-                const handleUnitChange = function() {
-                    const unitId = unitSelect.value;
-                    const kategoriFilter = document.getElementById('kategoriFilter');
-                    const kategoriId = kategoriFilter ? kategoriFilter.value : '';
-
-                    if (!unitId) {
-                        chartsContainer.classList.add('d-none');
-                        chartPlaceholder.classList.remove('d-none');
-                        if (kategoriFilter) {
-                            $(kategoriFilter).val(null).trigger('change.select2');
-                        }
-                        return;
-                    }
-
-                    // Prevent concurrent requests
-                    if (isFetching) return;
-                    isFetching = true;
-
-                    let url =
-                        `{{ route('admin.dashboard.unit-data', [], false) }}?unit_id=${encodeURIComponent(unitId)}`;
-                    if (kategoriId) {
-                        url += `&kategori_id=${encodeURIComponent(kategoriId)}`;
-                    }
-
-                    fetch(url, {
-                            headers: {
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'Accept': 'application/json'
-                            },
-                            credentials: 'same-origin'
-                        })
-                        .then(res => {
-                            if (!res.ok) throw new Error('Network response was not ok: ' + res.status);
-                            return res.json();
-                        })
-                        .then(data => {
-                            // Show container first
-                            chartPlaceholder.classList.add('d-none');
-                            chartsContainer.classList.remove('d-none');
-
-                            // Delay rendering until after browser reflows the now-visible container
-                            requestAnimationFrame(function() {
-                                requestAnimationFrame(function() {
-
-                                    // Render Kategori Chart
-                                    const katCanvas = document.getElementById(
-                                        'kategoriUnitChart');
-                                    if (katCanvas) {
-                                        if (kategoriUnitChartInstance) {
-                                            kategoriUnitChartInstance.destroy();
-                                            kategoriUnitChartInstance = null;
-                                        }
-                                        const katLabels = Array.isArray(data
-                                                .kategoriLabels) ? data.kategoriLabels :
-                                            Object
-                                            .values(data.kategoriLabels);
-                                        const katValues = Array.isArray(data
-                                                .kategoriValues) ? data.kategoriValues :
-                                            Object
-                                            .values(data.kategoriValues);
-
-                                        kategoriUnitChartInstance = new Chart(katCanvas
-                                            .getContext('2d'), {
-                                                type: 'bar',
-                                                data: {
-                                                    labels: katLabels,
-                                                    datasets: [{
-                                                        label: 'Jumlah Laporan',
-                                                        data: katValues,
-                                                        backgroundColor: katLabels
-                                                            .map((_, i) =>
-                                                                palette[i %
-                                                                    palette
-                                                                    .length]),
-                                                        borderRadius: 6
-                                                    }]
-                                                },
-                                                options: {
-                                                    responsive: true,
-                                                    maintainAspectRatio: false,
-                                                    indexAxis: 'y',
-                                                    plugins: {
-                                                        legend: {
-                                                            display: false
-                                                        },
-                                                        tooltip: tooltipOptions
-                                                    },
-                                                    scales: {
-                                                        x: {
-                                                            beginAtZero: true,
-                                                            grid: {
-                                                                color: colors.gray200
-                                                            },
-                                                            ticks: {
-                                                                stepSize: 1,
-                                                                color: colors.gray500
-                                                            }
-                                                        },
-                                                        y: {
-                                                            grid: {
-                                                                display: false
-                                                            },
-                                                            ticks: {
-                                                                autoSkip: false,
-                                                                color: colors.gray700,
-                                                                font: {
-                                                                    weight: '600',
-                                                                    size: 10
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            });
-                                    }
-
-                                    const kategoriFilterEl = $('#kategoriFilter');
-                                    const currentKatVal = kategoriFilterEl.val();
-
-                                    kategoriFilterEl.empty().append('<option></option>');
-                                    if (data.kategoriList) {
-                                        data.kategoriList.forEach(function(kat) {
-                                            const option = new Option(kat.nama, kat
-                                                .id, false, kat.id ==
-                                                currentKatVal);
-                                            kategoriFilterEl.append(option);
-                                        });
-                                    }
-                                    kategoriFilterEl.trigger('change');
-
-                                    // Render Sub Kategori Chart
-                                    const subCanvas = document.getElementById(
-                                        'subKategoriUnitChart');
-                                    if (subCanvas) {
-                                        if (subKategoriUnitChartInstance) {
-                                            subKategoriUnitChartInstance.destroy();
-                                            subKategoriUnitChartInstance = null;
-                                        }
-                                        const subLabels = Array.isArray(data.subLabels) ?
-                                            data.subLabels : Object.values(data.subLabels);
-                                        const subValues = Array.isArray(data.subValues) ?
-                                            data.subValues : Object.values(data.subValues);
-
-                                        subKategoriUnitChartInstance = new Chart(subCanvas
-                                            .getContext('2d'), {
-                                                type: 'bar',
-                                                data: {
-                                                    labels: subLabels,
-                                                    datasets: [{
-                                                        label: 'Jumlah Laporan',
-                                                        data: subValues,
-                                                        backgroundColor: subLabels
-                                                            .map((_, i) =>
-                                                                palette[(i +
-                                                                        3) %
-                                                                    palette
-                                                                    .length]),
-                                                        borderRadius: 6
-                                                    }]
-                                                },
-                                                options: {
-                                                    responsive: true,
-                                                    maintainAspectRatio: false,
-                                                    indexAxis: 'y',
-                                                    plugins: {
-                                                        legend: {
-                                                            display: false
-                                                        },
-                                                        tooltip: tooltipOptions
-                                                    },
-                                                    scales: {
-                                                        x: {
-                                                            beginAtZero: true,
-                                                            grid: {
-                                                                color: colors.gray200
-                                                            },
-                                                            ticks: {
-                                                                stepSize: 1,
-                                                                color: colors.gray500
-                                                            }
-                                                        },
-                                                        y: {
-                                                            grid: {
-                                                                display: false
-                                                            },
-                                                            ticks: {
-                                                                autoSkip: false,
-                                                                color: colors.gray700,
-                                                                font: {
-                                                                    weight: '600',
-                                                                    size: 10
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            });
-                                    }
-
-                                    isFetching = false;
-                                });
-                            });
-                        })
-                        .catch(err => {
-                            console.error('Error fetching unit chart data:', err);
-                            chartPlaceholder.classList.remove('d-none');
-                            chartPlaceholder.innerHTML = `
-                            <div class="mb-4">
-                                <i class="ki-duotone ki-information-3 fs-3x text-danger">
-                                    <span class="path1"></span>
-                                    <span class="path2"></span>
-                                </i>
-                            </div>
-                            <h4 class="text-gray-700 fw-bold">Gagal Memuat Data</h4>
-                            <p class="text-gray-400 fs-6">Terjadi kesalahan saat memuat data. Silakan coba lagi.</p>
-                        `;
-                            isFetching = false;
-                        });
-                };
-
-                // Gunakan event spesifik Select2 untuk kompatibilitas yang lebih baik
-                $(unitSelect).on('select2:select', function(e) {
-                    const kategoriFilter = document.getElementById('kategoriFilter');
-                    if (kategoriFilter) $(kategoriFilter).val(null).trigger('change.select2');
-                    handleUnitChange();
-                });
-                $(unitSelect).on('select2:clear', function(e) {
-                    const kategoriFilter = document.getElementById('kategoriFilter');
-                    if (kategoriFilter) $(kategoriFilter).val(null).trigger('change.select2');
-                    handleUnitChange();
-                });
-
-                $('#kategoriFilter').on('select2:select', function(e) {
-                    handleUnitChange();
-                });
-                $('#kategoriFilter').on('select2:clear', function(e) {
-                    handleUnitChange();
-                });
-
-                // Auto-trigger jika select sudah ada nilainya saat halaman dimuat
-                if (unitSelect.value) {
-                    setTimeout(handleUnitChange, 300);
+            });
+        @endif
+        @if ($message = Session::get('error'))
+            Swal.fire({
+                title: "Error!",
+                text: "{{ $message }}",
+                icon: "error",
+                buttonsStyling: false,
+                confirmButtonText: "Ok",
+                customClass: {
+                    confirmButton: "btn btn-danger"
                 }
-            }
-        });
-
-        function downloadChart(canvasId, filename, format) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
-
-            if (format === 'pdf') {
-                if (typeof window.jspdf === 'undefined' && typeof jspdf === 'undefined') {
-                    const script = document.createElement('script');
-                    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-                    script.onload = function() {
-                        downloadChart(canvasId, filename, format);
-                    };
-                    document.head.appendChild(script);
-                    return;
-                }
-                const {
-                    jsPDF
-                } = window.jspdf;
-                const pdf = new jsPDF('l', 'mm', 'a4');
-                const imgData = canvas.toDataURL('image/png');
-                const pdfWidth = pdf.internal.pageSize.getWidth();
-                const pdfHeight = pdf.internal.pageSize.getHeight();
-                pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-                pdf.save(filename + '.pdf');
-            } else {
-                const link = document.createElement('a');
-                link.download = filename + '.' + format;
-
-                if (format === 'jpeg') {
-                    const tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = canvas.width;
-                    tempCanvas.height = canvas.height;
-                    const ctx = tempCanvas.getContext('2d');
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
-                    ctx.drawImage(canvas, 0, 0);
-                    link.href = tempCanvas.toDataURL('image/jpeg', 0.92);
-                } else {
-                    link.href = canvas.toDataURL('image/png');
-                }
-
-                link.click();
-            }
-        }
+            });
+        @endif
     </script>
 @endsection

@@ -174,7 +174,7 @@
             <div class="sidebar-minimize-hide mt-2 w-100">
                 <div class="text-white fw-semibold text-truncate">{{ $currentUser?->nama ?? 'User' }}</div>
                 <div class="text-gray-400 fs-8 text-truncate">
-                    {{ $isAdmin ? 'Administrator' : $currentUser?->unit?->singkatan ?? 'Unit' }}
+                    {{ $isAdmin ? 'Administrator' : ($isPimpinan ? 'Pimpinan' : $currentUser?->unit?->singkatan ?? 'Unit') }}
                 </div>
             </div>
         </a>
@@ -215,10 +215,7 @@
                             <a class="menu-link {{ Request::is('admin/users*') ? 'active' : '' }}"
                                 href="{{ route('admin.users.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-user fs-2">
-                                        <span class="path1"></span>
-                                        <span class="path2"></span>
-                                    </i>
+                                    <i class="fa-solid fa-user-shield fs-4"></i>
                                 </span>
                                 <span class="menu-title">Pengguna</span>
                             </a>
@@ -230,101 +227,102 @@
                             </div>
                         </div>
 
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/panduan*') ? 'active' : '' }}"
-                                href="{{ route('admin.panduan.index') }}">
+                        @php
+                            $isMasterActive =
+                                Request::is('admin/panduan*') ||
+                                Request::is('admin/unit*') ||
+                                Request::is('admin/kategori*') ||
+                                Request::is('admin/sub-kategori*') ||
+                                Request::is('admin/gedung*') ||
+                                Request::is('admin/lantai*') ||
+                                Request::is('admin/fungsi-ruangan*') ||
+                                Request::is('admin/ruangan*');
+                        @endphp
+
+                        <div data-kt-menu-trigger="click"
+                            class="menu-item menu-accordion {{ $isMasterActive ? 'here show' : '' }}">
+                            <span class="menu-link">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-book fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
+                                    <i class="fa-solid fa-database fs-4"></i>
                                 </span>
-                                <span class="menu-title">Panduan</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/unit*') ? 'active' : '' }}"
-                                href="{{ route('admin.unit.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-bank fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Unit</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/kategori*') ? 'active' : '' }}"
-                                href="{{ route('admin.kategori.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-abstract-26 fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Kategori</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/sub-kategori*') ? 'active' : '' }}"
-                                href="{{ route('admin.sub-kategori.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-folder fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Sub Kategori</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/gedung*') ? 'active' : '' }}"
-                                href="{{ route('admin.gedung.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-home fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Gedung</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/lantai*') ? 'active' : '' }}"
-                                href="{{ route('admin.lantai.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-row-horizontal fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Lantai</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/fungsi-ruangan*') ? 'active' : '' }}"
-                                href="{{ route('admin.fungsi-ruangan.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-setting-2 fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Fungsi Ruangan</span>
-                            </a>
-                        </div>
-                        <div class="menu-item">
-                            <a class="menu-link {{ Request::is('admin/ruangan*') ? 'active' : '' }}"
-                                href="{{ route('admin.ruangan.index') }}">
-                                <span class="menu-icon">
-                                    <i class="ki-duotone ki-shop fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
-                                </span>
-                                <span class="menu-title">Ruangan</span>
-                            </a>
+                                <span class="menu-title">Data Master</span>
+                                <span class="menu-arrow"></span>
+                            </span>
+
+                            <div class="menu-sub menu-sub-accordion">
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/panduan*') ? 'active' : '' }}"
+                                        href="{{ route('admin.panduan.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Panduan</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/unit*') ? 'active' : '' }}"
+                                        href="{{ route('admin.unit.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Unit</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/kategori*') ? 'active' : '' }}"
+                                        href="{{ route('admin.kategori.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Kategori</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/sub-kategori*') ? 'active' : '' }}"
+                                        href="{{ route('admin.sub-kategori.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Sub Kategori</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/gedung*') ? 'active' : '' }}"
+                                        href="{{ route('admin.gedung.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Gedung</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/lantai*') ? 'active' : '' }}"
+                                        href="{{ route('admin.lantai.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Lantai</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/fungsi-ruangan*') ? 'active' : '' }}"
+                                        href="{{ route('admin.fungsi-ruangan.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Fungsi Ruangan</span>
+                                    </a>
+                                </div>
+                                <div class="menu-item">
+                                    <a class="menu-link {{ Request::is('admin/ruangan*') ? 'active' : '' }}"
+                                        href="{{ route('admin.ruangan.index') }}">
+                                        <span class="menu-bullet">
+                                            <span class="bullet bullet-dot"></span>
+                                        </span>
+                                        <span class="menu-title">Ruangan</span>
+                                    </a>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="menu-item pt-1">
@@ -337,10 +335,7 @@
                             <a class="menu-link {{ Request::is('admin/laporan*') ? 'active' : '' }}"
                                 href="{{ route('admin.laporan.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-message-text-2 fs-2">
-                                        <span class="path1"></span>
-                                        <span class="path2"></span>
-                                    </i>
+                                    <i class="fa-solid fa-clipboard-list fs-4"></i>
                                 </span>
                                 <span class="menu-title">Kelola Laporan</span>
                             </a>
@@ -350,12 +345,9 @@
                             <a class="menu-link {{ Request::is('admin/history-laporan*') ? 'active' : '' }}"
                                 href="{{ route('admin.history-laporan.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-time fs-2">
-                                        <span class="path1"></span>
-                                        <span class="path2"></span>
-                                    </i>
+                                    <i class="fa-solid fa-clock-rotate-left fs-4"></i>
                                 </span>
-                                <span class="menu-title">History Laporan</span>
+                                <span class="menu-title">Validasi Laporan</span>
                             </a>
                         </div>
 
@@ -369,10 +361,7 @@
                             <a class="menu-link {{ Request::is('admin/statistik-unit*') ? 'active' : '' }}"
                                 href="{{ route('admin.statistik-unit.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-chart-pie-4 fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span>
-                                    </i>
+                                    <i class="fa-solid fa-chart-pie fs-4"></i>
                                 </span>
                                 <span class="menu-title">Statistik Laporan</span>
                             </a>
@@ -395,25 +384,35 @@
                             <a class="menu-link {{ Request::is('unit/panduan*') ? 'active' : '' }}"
                                 href="{{ route('unit.panduan.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-book fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
+                                    <i class="fa-solid fa-book-open fs-4"></i>
                                 </span>
                                 <span class="menu-title">Panduan</span>
                             </a>
+                        </div>
+
+                        <div class="menu-item pt-1">
+                            <div class="menu-content">
+                                <span class="menu-heading fw-bold text-uppercase fs-8">Lapor</span>
+                            </div>
                         </div>
 
                         <div class="menu-item">
                             <a class="menu-link {{ Request::is('unit/history-laporan*') ? 'active' : '' }}"
                                 href="{{ route('unit.history-laporan.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-time fs-2">
-                                        <span class="path1"></span>
-                                        <span class="path2"></span>
-                                    </i>
+                                    <i class="fa-solid fa-clock-rotate-left fs-4"></i>
                                 </span>
-                                <span class="menu-title">History Laporan</span>
+                                <span class="menu-title">Validasi Laporan</span>
+                            </a>
+                        </div>
+
+                        <div class="menu-item">
+                            <a class="menu-link {{ Request::is('unit/statistik*') ? 'active' : '' }}"
+                                href="{{ route('unit.statistik.index') }}">
+                                <span class="menu-icon">
+                                    <i class="fa-solid fa-chart-pie fs-4"></i>
+                                </span>
+                                <span class="menu-title">Statistik Laporan</span>
                             </a>
                         </div>
                     @elseif ($isPimpinan)
@@ -434,25 +433,35 @@
                             <a class="menu-link {{ Request::is('pimpinan/panduan*') ? 'active' : '' }}"
                                 href="{{ route('pimpinan.panduan.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-book fs-2">
-                                        <span class="path1"></span><span class="path2"></span><span
-                                            class="path3"></span><span class="path4"></span>
-                                    </i>
+                                    <i class="fa-solid fa-book-open fs-4"></i>
                                 </span>
                                 <span class="menu-title">Panduan</span>
                             </a>
+                        </div>
+
+                        <div class="menu-item pt-1">
+                            <div class="menu-content">
+                                <span class="menu-heading fw-bold text-uppercase fs-8">Lapor</span>
+                            </div>
                         </div>
 
                         <div class="menu-item">
                             <a class="menu-link {{ Request::is('pimpinan/history-laporan*') ? 'active' : '' }}"
                                 href="{{ route('pimpinan.history-laporan.index') }}">
                                 <span class="menu-icon">
-                                    <i class="ki-duotone ki-time fs-2">
-                                        <span class="path1"></span>
-                                        <span class="path2"></span>
-                                    </i>
+                                    <i class="fa-solid fa-clock-rotate-left fs-4"></i>
                                 </span>
                                 <span class="menu-title">History Laporan</span>
+                            </a>
+                        </div>
+
+                        <div class="menu-item">
+                            <a class="menu-link {{ Request::is('pimpinan/statistik*') ? 'active' : '' }}"
+                                href="{{ route('pimpinan.statistik.index') }}">
+                                <span class="menu-icon">
+                                    <i class="fa-solid fa-chart-pie fs-4"></i>
+                                </span>
+                                <span class="menu-title">Statistik Laporan</span>
                             </a>
                         </div>
                     @endif
