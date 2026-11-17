@@ -49,7 +49,9 @@
             if (!filename) return '-';
 
             const ext = filename.split('.').pop().toLowerCase();
-            const filePath = '/uploads/' + folder + '/' + filename;
+            const filePath = folder === 'laporan'
+                ? '/lampiran/laporan/' + encodeURIComponent(filename)
+                : '/uploads/' + folder + '/' + encodeURIComponent(filename);
             const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp'];
             const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
 
@@ -90,12 +92,18 @@
                         const laporan = history.laporan || {};
                         const privasi = laporan.is_anonymous === 'y' ? 'Anonim' : 'Rahasia';
 
-                        document.getElementById('edit_kode_tiket').value = laporan.kode_tiket || '';
-                        document.getElementById('edit_kategori').value = laporan.kategori?.nama_kategori || '-';
-                        document.getElementById('edit_sub_kategori').value = laporan.sub_kategori?.nama_sub || '-';
-                        document.getElementById('edit_unit_tujuan').value = laporan.kategori?.unit?.nama_unit || '-';
-                        document.getElementById('edit_judul_laporan').value = laporan.judul_laporan || '';
-                        document.getElementById('edit_tgl_kejadian').value = laporan.tgl_kejadian ? formatTanggal(laporan.tgl_kejadian) : '-';
+                        document.getElementById('edit_kode_tiket').value = laporan
+                            .kode_tiket || '';
+                        document.getElementById('edit_kategori').value = laporan.kategori
+                            ?.nama_kategori || '-';
+                        document.getElementById('edit_sub_kategori').value = laporan
+                            .sub_kategori?.nama_sub || '-';
+                        document.getElementById('edit_unit_tujuan').value = laporan.kategori
+                            ?.unit?.nama_unit || '-';
+                        document.getElementById('edit_judul_laporan').value = laporan
+                            .judul_laporan || '';
+                        document.getElementById('edit_tgl_kejadian').value = laporan
+                            .tgl_kejadian ? formatTanggal(laporan.tgl_kejadian) : '-';
 
                         document.getElementById('edit_nama_gedung').value = laporan.ruangan
                             ?.lantai?.gedung?.nama_gedung || '-';
@@ -104,26 +112,41 @@
                         document.getElementById('edit_nama_ruangan').value = laporan.ruangan
                             ?.nama_ruangan || '-';
 
-                        document.getElementById('edit_deskripsi_laporan').value = laporan.deskripsi_laporan || '';
-                        document.getElementById('edit_nama_pelapor').value = laporan.nama_pelapor || '-';
-                        document.getElementById('edit_email_pelapor').value = laporan.email_pelapor || '-';
-                        document.getElementById('edit_no_telp_pelapor').value = laporan.no_telp_pelapor || '-';
-                        document.getElementById('edit_tipe_pelapor').value = laporan.tipe_pelapor || '-';
+                        document.getElementById('edit_deskripsi_laporan').value = laporan
+                            .deskripsi_laporan || '';
+                        document.getElementById('edit_nama_pelapor').value = laporan
+                            .nama_pelapor || '-';
+                        document.getElementById('edit_email_pelapor').value = laporan
+                            .email_pelapor || '-';
+                        document.getElementById('edit_no_telp_pelapor').value = laporan
+                            .no_telp_pelapor || '-';
+                        document.getElementById('edit_tipe_pelapor').value = laporan
+                            .tipe_pelapor || '-';
                         document.getElementById('edit_is_anonymous').value = privasi;
-                        document.getElementById('edit_lampiran_file_preview').innerHTML = getFilePreview(laporan.lampiran_file);
+                        document.getElementById('edit_lampiran_file_preview').innerHTML =
+                            getFilePreview(laporan.lampiran_file);
 
                         const currentStatus = history.status || laporan.status || '';
-                        const statusLabels = { 'menunggu': 'Menunggu', 'diproses': 'Diproses', 'selesai': 'Selesai', 'ditolak': 'Ditolak' };
-                        document.getElementById('edit_status_sekarang').value = statusLabels[currentStatus] || currentStatus;
+                        const statusLabels = {
+                            'menunggu': 'Menunggu',
+                            'diproses': 'Diproses',
+                            'selesai': 'Selesai',
+                            'ditolak': 'Ditolak'
+                        };
+                        document.getElementById('edit_status_sekarang').value =
+                            statusLabels[currentStatus] || currentStatus;
 
-                        document.getElementById('edit_lampiran_bukti_preview').innerHTML = getFilePreview(history.lampiran_file, 'history-laporan');
+                        document.getElementById('edit_lampiran_bukti_preview').innerHTML =
+                            getFilePreview(history.lampiran_file, 'history-laporan');
                         document.getElementById('edit_lampiran_bukti').value = '';
-                        document.getElementById('edit_catatan').value = history.catatan || '';
+                        document.getElementById('edit_catatan').value = history.catatan ||
+                            '';
                         form.action = '/admin/history-laporan/' + id;
 
                         if (typeof jQuery !== 'undefined') {
                             initStatusSelect();
-                            jQuery(statusSelectEl).val(history.status || laporan.status || '').trigger('change');
+                            jQuery(statusSelectEl).val(history.status || laporan.status ||
+                                '').trigger('change');
                         } else {
                             statusSelectEl.value = history.status || laporan.status || '';
                         }
@@ -145,7 +168,8 @@
 
         form.addEventListener('submit', function(e) {
             const isSelesai = statusSelectEl && statusSelectEl.value === 'selesai';
-            const hasLampiran = lampiranInputEl && lampiranInputEl.files && lampiranInputEl.files.length > 0;
+            const hasLampiran = lampiranInputEl && lampiranInputEl.files && lampiranInputEl.files
+                .length > 0;
 
             if (isSelesai && !hasLampiran) {
                 e.preventDefault();
@@ -189,7 +213,8 @@
 
         if (lampiranInputEl) {
             lampiranInputEl.addEventListener('change', function() {
-                lampiranInputEl.classList.toggle('is-invalid', lampiranInputEl.required && lampiranInputEl.files.length === 0);
+                lampiranInputEl.classList.toggle('is-invalid', lampiranInputEl.required &&
+                    lampiranInputEl.files.length === 0);
             });
         }
     });

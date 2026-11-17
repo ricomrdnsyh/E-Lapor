@@ -32,6 +32,7 @@ use App\Http\Controllers\Landing\LaporController;
 use App\Http\Controllers\Landing\BerandaController;
 use App\Http\Controllers\Landing\KategoriController;
 use App\Http\Controllers\Landing\StatistikController;
+use App\Http\Controllers\LaporanAttachmentController;
 use App\Http\Controllers\Telegram\TelegramCallbackController;
 
 Route::get('log-viewer', [\Rap2hpoutre\LaravelLogViewer\LogViewerController::class, 'index'])->middleware(['auth', 'role:admin']);
@@ -56,6 +57,10 @@ Route::get('/lapor/data/subkategori', [LaporController::class, 'getSubKategoris'
 Route::get('/lapor/data/ruangan', [LaporController::class, 'getRuanganByLantai'])->name('lapor.ruangan');
 Route::get('/lapor/captcha', [LaporController::class, 'generateCaptcha'])->name('lapor.captcha');
 Route::get('/lacak', [LacakController::class, 'index'])->name('lacak');
+Route::get('/lampiran/laporan/{filename}', [LaporanAttachmentController::class, 'show'])
+    ->name('lampiran.laporan')
+    ->middleware(['auth', 'role:admin,unit,pimpinan'])
+    ->where('filename', '[^/\\\\]+');
 
 Route::get('/login-admin', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.store');

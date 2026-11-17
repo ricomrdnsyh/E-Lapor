@@ -1,0 +1,46 @@
+# Disable directory listing and CGI/script execution inside uploads
+Options -Indexes -ExecCGI
+
+# Disable PHP engine if mod_php is active
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+
+# Strip script handlers so double extensions (e.g. shell.php.jpg) never execute as PHP
+<IfModule mod_mime.c>
+    RemoveHandler .php .php2 .php3 .php4 .php5 .php7 .php8 .phtml .pht .phar .phps .cgi .pl .py .rb .sh .shtml
+    RemoveType .php .php2 .php3 .php4 .php5 .php7 .php8 .phtml .pht .phar .phps .cgi .pl .py .rb .sh .shtml
+</IfModule>
+
+# Deny direct HTTP access to scripts, active web documents, and hidden config files
+<FilesMatch "(?i)\.(php\d*|phtml|pht|phps|phar|pgif|cgi|pl|py|rb|sh|bash|bat|cmd|exe|dll|msi|jsp|jspx|asp|aspx|asa|cer|cdx|cfm|shtml|html?|xhtml|svgz?|js|mjs|htaccess|htpasswd|ini|log)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Deny double extensions with dangerous suffixes anywhere before the final dot (e.g. file.php.jpg)
+<FilesMatch "(?i)\.(php\d*|phtml|pht|phar|shtml|cgi|pl|py|sh|svg|html?)\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Prevent browser MIME-sniffing on uploaded assets
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

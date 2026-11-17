@@ -6,7 +6,14 @@
         let currentEditId = null;
         let unitsLoaded = false;
         let gedungsLoaded = false;
-        let preload = { unitId: null, kategoriId: null, subKategoriId: null, gedungId: null, lantaiId: null, ruanganId: null };
+        let preload = {
+            unitId: null,
+            kategoriId: null,
+            subKategoriId: null,
+            gedungId: null,
+            lantaiId: null,
+            ruanganId: null
+        };
 
         const unitSelect = document.getElementById('edit_unit_id');
         const kategoriSelect = document.getElementById('edit_kategori_id');
@@ -18,7 +25,7 @@
         const getFilePreview = function(filename) {
             if (!filename) return '-';
             const ext = filename.split('.').pop().toLowerCase();
-            const filePath = '/uploads/laporan/' + filename;
+            const filePath = '/lampiran/laporan/' + encodeURIComponent(filename);
             const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp'];
             const docExts = ['pdf'];
 
@@ -217,7 +224,8 @@
                     data.forEach(ruangan => {
                         const option = document.createElement('option');
                         option.value = ruangan.id;
-                        option.textContent = ruangan.nama + (ruangan.fungsi ? ' (' + ruangan.fungsi + ')' : '');
+                        option.textContent = ruangan.nama + (ruangan.fungsi ? ' (' + ruangan
+                            .fungsi + ')' : '');
                         ruanganSelect.appendChild(option);
                     });
                     ruanganSelect.disabled = false;
@@ -420,7 +428,14 @@
                 const id = btn.getAttribute('data-id');
                 currentEditId = id;
 
-                preload = { unitId: null, kategoriId: null, subKategoriId: null, gedungId: null, lantaiId: null, ruanganId: null };
+                preload = {
+                    unitId: null,
+                    kategoriId: null,
+                    subKategoriId: null,
+                    gedungId: null,
+                    lantaiId: null,
+                    ruanganId: null
+                };
 
                 $.ajax({
                     url: '/admin/laporan/' + id + '/edit',
@@ -429,26 +444,38 @@
                     success: function(data) {
                         const laporan = data.laporan;
 
-                        document.getElementById('edit_kode_tiket').value = laporan.kode_tiket || '';
+                        document.getElementById('edit_kode_tiket').value = laporan
+                            .kode_tiket || '';
                         document.getElementById('edit_lampiran_file').value = '';
-                        document.getElementById('edit_judul_laporan').value = laporan.judul_laporan || '';
+                        document.getElementById('edit_judul_laporan').value = laporan
+                            .judul_laporan || '';
 
-                        document.getElementById('edit_deskripsi_laporan').value = laporan.deskripsi_laporan || '';
+                        document.getElementById('edit_deskripsi_laporan').value = laporan
+                            .deskripsi_laporan || '';
 
                         const isAnonymousVal = laporan.is_anonymous || 't';
-                        document.querySelector('input[name="is_anonymous"][value="' + isAnonymousVal + '"]').checked = true;
+                        document.querySelector('input[name="is_anonymous"][value="' +
+                            isAnonymousVal + '"]').checked = true;
 
                         togglePrivacyEdit(isAnonymousVal);
 
                         if (isAnonymousVal === 'y') {
-                            document.getElementById('edit_email_anonim').value = (laporan.email_pelapor && laporan.email_pelapor !== 'Anonymous') ? laporan.email_pelapor : '';
-                            document.getElementById('edit_nama_pelapor').value = 'Anonymous';
-                            document.getElementById('edit_email_pelapor').value = 'Anonymous';
-                            document.getElementById('edit_no_telp_pelapor').value = 'Anonymous';
+                            document.getElementById('edit_email_anonim').value = (laporan
+                                .email_pelapor && laporan.email_pelapor !== 'Anonymous'
+                            ) ? laporan.email_pelapor : '';
+                            document.getElementById('edit_nama_pelapor').value =
+                                'Anonymous';
+                            document.getElementById('edit_email_pelapor').value =
+                                'Anonymous';
+                            document.getElementById('edit_no_telp_pelapor').value =
+                                'Anonymous';
                         } else {
-                            document.getElementById('edit_nama_pelapor').value = laporan.nama_pelapor || '';
-                            document.getElementById('edit_email_pelapor').value = laporan.email_pelapor || '';
-                            document.getElementById('edit_no_telp_pelapor').value = laporan.no_telp_pelapor || '';
+                            document.getElementById('edit_nama_pelapor').value = laporan
+                                .nama_pelapor || '';
+                            document.getElementById('edit_email_pelapor').value = laporan
+                                .email_pelapor || '';
+                            document.getElementById('edit_no_telp_pelapor').value = laporan
+                                .no_telp_pelapor || '';
                         }
 
                         let tglKejadian = '';
@@ -462,12 +489,14 @@
                                 const min = String(d.getMinutes()).padStart(2, '0');
                                 tglKejadian = `${yyyy}-${mm}-${dd} ${hh}:${min}`;
                             } else {
-                                tglKejadian = laporan.tgl_kejadian.replace('T', ' ').substring(0, 16);
+                                tglKejadian = laporan.tgl_kejadian.replace('T', ' ')
+                                    .substring(0, 16);
                             }
                         }
                         document.getElementById('edit_tgl_kejadian').value = tglKejadian;
 
-                        document.getElementById('edit_lampiran_file_preview').innerHTML = getFilePreview(laporan.lampiran_file);
+                        document.getElementById('edit_lampiran_file_preview').innerHTML =
+                            getFilePreview(laporan.lampiran_file);
 
                         form.action = '/admin/laporan/' + id;
 
@@ -475,7 +504,8 @@
                             unitId: laporan.kategori?.unit?.id_unit || null,
                             kategoriId: laporan.kategori_id || null,
                             subKategoriId: laporan.sub_kategori_id || null,
-                            gedungId: laporan.ruangan?.lantai?.gedung?.id_gedung || null,
+                            gedungId: laporan.ruangan?.lantai?.gedung?.id_gedung ||
+                                null,
                             lantaiId: laporan.ruangan?.lantai?.id_lantai || null,
                             ruanganId: laporan.ruangan?.id_ruangan || null
                         };
@@ -484,8 +514,10 @@
                         loadGedungs(preload.gedungId);
 
                         setTimeout(() => {
-                            jQuery('#edit_status').val(laporan.status).trigger('change');
-                            jQuery('#edit_tipe_pelapor').val(laporan.tipe_pelapor || '').trigger('change');
+                            jQuery('#edit_status').val(laporan.status).trigger(
+                                'change');
+                            jQuery('#edit_tipe_pelapor').val(laporan.tipe_pelapor ||
+                                '').trigger('change');
                         }, 100);
 
                         const modal = new bootstrap.Modal(modalEl);
@@ -521,7 +553,14 @@
             submitButton.querySelector('.indicator-label').style.display = 'inline-block';
             submitButton.querySelector('.indicator-progress').style.display = 'none';
             currentEditId = null;
-            preload = { unitId: null, kategoriId: null, subKategoriId: null, gedungId: null, lantaiId: null, ruanganId: null };
+            preload = {
+                unitId: null,
+                kategoriId: null,
+                subKategoriId: null,
+                gedungId: null,
+                lantaiId: null,
+                ruanganId: null
+            };
             resetKategori();
             resetSubKategori();
             resetLantai();

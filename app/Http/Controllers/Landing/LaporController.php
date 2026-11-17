@@ -14,10 +14,12 @@ use App\Models\Ruangan;
 use App\Models\SubKategori;
 use App\Models\Unit;
 use App\Services\EmailNotificationService;
+use App\Services\SecureFileUploadService;
 use App\Services\TelegramNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\ValidationException;
 
 class LaporController extends Controller
 {
@@ -156,7 +158,7 @@ class LaporController extends Controller
         return response()->json(['question' => $question]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, SecureFileUploadService $uploadService)
     {
         $captchaInput = $request->input('captcha');
         $captchaAnswer = Session::get('captcha_answer');
@@ -177,7 +179,7 @@ class LaporController extends Controller
             'ruangan_id'        => 'required|exists:ruangan,id_ruangan',
             'tgl_kejadian'      => 'required|date_format:Y-m-d H:i',
             'deskripsi_laporan' => 'required|string|max:2000',
-            'lampiran_file'     => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'lampiran_file'     => 'nullable|file|extensions:jpg,jpeg,png,pdf|mimes:jpg,jpeg,png,pdf|mimetypes:image/jpeg,image/png,application/pdf|max:5120',
             'is_anonymous'      => 'required|in:t,y',
             'nama_pelapor'      => 'required_if:is_anonymous,t|nullable|string|max:100',
             'email_pelapor'     => 'required_if:is_anonymous,t|nullable|email|max:100',
@@ -195,6 +197,11 @@ class LaporController extends Controller
             'ruangan_id.exists'           => 'Ruangan tidak valid',
             'tgl_kejadian.required'       => 'Tanggal dan waktu kejadian harus diisi',
             'deskripsi_laporan.required'  => 'Deskripsi laporan harus diisi',
+            'lampiran_file.file'          => 'Lampiran harus berupa file yang valid',
+            'lampiran_file.extensions'    => 'Ekstensi lampiran harus berupa jpg, jpeg, png, atau pdf',
+            'lampiran_file.mimes'         => 'Format lampiran harus berupa jpg, jpeg, png, atau pdf',
+            'lampiran_file.mimetypes'     => 'Tipe konten lampiran tidak diizinkan',
+            'lampiran_file.max'           => 'Ukuran lampiran maksimal 5 MB',
             'nama_pelapor.required_if'    => 'Nama pelapor harus diisi jika tidak anonim',
             'email_pelapor.required_if'   => 'Email pelapor harus diisi jika tidak anonim',
             'email_pelapor.email'         => 'Format email pelapor tidak valid',
@@ -205,16 +212,13 @@ class LaporController extends Controller
             'agreement.required'          => 'Anda harus menyetujui pernyataan',
         ]);
 
+        $lampiran_file = null;
+        if ($request->hasFile('lampiran_file')) {
+            $lampiran_file = $uploadService->storeLandingAttachment($request->file('lampiran_file'));
+        }
+
         try {
             $kode_tiket = Laporan::generateTicket();
-
-            $lampiran_file = null;
-            if ($request->hasFile('lampiran_file')) {
-                $file = $request->file('lampiran_file');
-                $filename = time() . '_' . $file->getClientOriginalName();
-                $file->move(public_path('uploads/laporan'), $filename);
-                $lampiran_file = $filename;
-            }
 
             $nama_pelapor       = $validated['nama_pelapor'] ?? null;
             $email_pelapor      = $validated['email_pelapor'] ?? null;
@@ -313,7 +317,11 @@ class LaporController extends Controller
                 'kode_tiket' => $kode_tiket,
                 'redirect'   => route('lacak', ['kode' => $kode_tiket])
             ]);
+        } catch (ValidationException $e) {
+            $uploadService->deleteLandingAttachment($lampiran_file);
+            throw $e;
         } catch (\Exception $e) {
+            $uploadService->deleteLandingAttachment($lampiran_file);
             return response()->json([
                 'success' => false,
                 'message' => 'Terjadi kesalahan: ' . $e->getMessage()

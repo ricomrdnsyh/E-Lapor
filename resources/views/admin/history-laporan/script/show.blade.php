@@ -26,7 +26,9 @@
             if (!filename) return '-';
 
             const ext = filename.split('.').pop().toLowerCase();
-            const filePath = '/uploads/' + folder + '/' + filename;
+            const filePath = folder === 'laporan'
+                ? '/lampiran/laporan/' + encodeURIComponent(filename)
+                : '/uploads/' + folder + '/' + encodeURIComponent(filename);
             const imageExts = ['jpg', 'jpeg', 'png', 'gif', 'bmp'];
             const docExts = ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
 
@@ -91,11 +93,16 @@
                         const statusVal = history.status || laporan.status || '-';
                         let badgeClass = 'bg-secondary text-white';
                         if (statusVal === 'menunggu') badgeClass = 'bg-warning text-white';
-                        else if (statusVal === 'diproses') badgeClass = 'bg-info text-white';
-                        else if (statusVal === 'selesai') badgeClass = 'bg-success text-white';
-                        else if (statusVal === 'ditolak') badgeClass = 'bg-danger text-white';
-                        const statusText = statusVal !== '-' ? statusVal.charAt(0).toUpperCase() + statusVal.slice(1) : '-';
-                        document.getElementById('show_status').innerHTML = `<span class="badge ${badgeClass} px-2 py-1">${statusText}</span>`;
+                        else if (statusVal === 'diproses') badgeClass =
+                            'bg-info text-white';
+                        else if (statusVal === 'selesai') badgeClass =
+                            'bg-success text-white';
+                        else if (statusVal === 'ditolak') badgeClass =
+                            'bg-danger text-white';
+                        const statusText = statusVal !== '-' ? statusVal.charAt(0)
+                            .toUpperCase() + statusVal.slice(1) : '-';
+                        document.getElementById('show_status').innerHTML =
+                            `<span class="badge ${badgeClass} px-2 py-1">${statusText}</span>`;
                         const timelineData = data.timeline || [];
                         let timelineHtml = '<div class="track-timeline">';
 
@@ -108,22 +115,39 @@
                                 let statusBadge = 'badge-light-secondary';
 
                                 if (item.status === 'menunggu') {
-                                    badgeClass = 'bg-light-warning'; textClass = 'text-warning'; statusBadge = 'badge-light-warning';
-                                    iconClass = 'ki-time'; statusTitle = 'Menunggu tindak lanjut';
+                                    badgeClass = 'bg-light-warning';
+                                    textClass = 'text-warning';
+                                    statusBadge = 'badge-light-warning';
+                                    iconClass = 'ki-time';
+                                    statusTitle = 'Menunggu tindak lanjut';
                                 } else if (item.status === 'diproses') {
-                                    badgeClass = 'bg-light-info'; textClass = 'text-info'; statusBadge = 'badge-light-info';
-                                    iconClass = 'ki-setting-2'; statusTitle = 'Diproses unit terkait';
+                                    badgeClass = 'bg-light-info';
+                                    textClass = 'text-info';
+                                    statusBadge = 'badge-light-info';
+                                    iconClass = 'ki-setting-2';
+                                    statusTitle = 'Diproses unit terkait';
                                 } else if (item.status === 'selesai') {
-                                    badgeClass = 'bg-light-success'; textClass = 'text-success'; statusBadge = 'badge-light-success';
-                                    iconClass = 'ki-check-circle'; statusTitle = 'Laporan selesai';
+                                    badgeClass = 'bg-light-success';
+                                    textClass = 'text-success';
+                                    statusBadge = 'badge-light-success';
+                                    iconClass = 'ki-check-circle';
+                                    statusTitle = 'Laporan selesai';
                                 } else if (item.status === 'ditolak') {
-                                    badgeClass = 'bg-light-danger'; textClass = 'text-danger'; statusBadge = 'badge-light-danger';
-                                    iconClass = 'ki-cross-circle'; statusTitle = 'Laporan ditolak';
+                                    badgeClass = 'bg-light-danger';
+                                    textClass = 'text-danger';
+                                    statusBadge = 'badge-light-danger';
+                                    iconClass = 'ki-cross-circle';
+                                    statusTitle = 'Laporan ditolak';
                                 }
 
-                                const statusDisplay = item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : '-';
-                                const itemText = item.catatan ? item.catatan : statusTitle;
-                                const itemNote = item.user_nama ? 'Diperbarui oleh ' + item.user_nama : 'Dibuat oleh pelapor';
+                                const statusDisplay = item.status ? item.status
+                                    .charAt(0).toUpperCase() + item.status.slice(
+                                        1) : '-';
+                                const itemText = item.catatan ? item.catatan :
+                                    statusTitle;
+                                const itemNote = item.user_nama ?
+                                    'Diperbarui oleh ' + item.user_nama :
+                                    'Dibuat oleh pelapor';
 
                                 let evidenceHtml = '';
                                 if (item.lampiran_file) {
@@ -160,11 +184,13 @@
                                 `;
                             });
                         } else {
-                            timelineHtml += '<div class="text-center text-muted">Belum ada riwayat penanganan.</div>';
+                            timelineHtml +=
+                                '<div class="text-center text-muted">Belum ada riwayat penanganan.</div>';
                         }
 
                         timelineHtml += '</div>';
-                        document.getElementById('show_timeline_container').innerHTML = timelineHtml;
+                        document.getElementById('show_timeline_container').innerHTML =
+                            timelineHtml;
 
                         modal.show();
                     },

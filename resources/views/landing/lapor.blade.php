@@ -161,10 +161,10 @@
 
         <div class="absolute -top-28 -left-28 w-[500px] h-[500px] rounded-full bg-blue-200/35 blur-3xl pointer-events-none">
         </div>
-        <div class="absolute top-1/4 -right-32 w-[550px] h-[550px] rounded-full bg-indigo-200/25 blur-3xl pointer-events-none">
-        </div>
         <div
-            class="absolute top-2/3 -left-32 w-[520px] h-[520px] rounded-full bg-sky-200/30 blur-3xl pointer-events-none">
+            class="absolute top-1/4 -right-32 w-[550px] h-[550px] rounded-full bg-indigo-200/25 blur-3xl pointer-events-none">
+        </div>
+        <div class="absolute top-2/3 -left-32 w-[520px] h-[520px] rounded-full bg-sky-200/30 blur-3xl pointer-events-none">
         </div>
         <div
             class="absolute bottom-10 -right-24 w-[450px] h-[450px] rounded-full bg-emerald-100/35 blur-3xl pointer-events-none">
@@ -193,8 +193,7 @@
                     <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
                 </linearGradient>
             </defs>
-            <path d="M0,0 L1440,0 L1440,360 C1120,440 820,220 460,320 C220,385 90,300 0,340 Z"
-                fill="url(#laporWaveTop)" />
+            <path d="M0,0 L1440,0 L1440,360 C1120,440 820,220 460,320 C220,385 90,300 0,340 Z" fill="url(#laporWaveTop)" />
             <path
                 d="M0,520 C380,400 760,640 1140,500 C1280,450 1380,470 1440,510 L1440,960 C1080,1060 680,840 280,960 C140,1000 50,970 0,940 Z"
                 fill="url(#laporWaveMid)" />
@@ -246,7 +245,8 @@
                     </div>
                 @endif
 
-                <form action="{{ route('lapor.store') }}" method="POST" enctype="multipart/form-data" id="form_laporan">
+                <form action="{{ route('lapor.store') }}" method="POST" enctype="multipart/form-data"
+                    id="form_laporan">
                     @csrf
 
                     <div
@@ -802,6 +802,14 @@
             var fileSizeText = document.getElementById('file_size_text');
             var btnRemoveFile = document.getElementById('btn_remove_file');
             var allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+            var allowedExts = ['jpg', 'jpeg', 'png', 'pdf'];
+            var dangerousExts = [
+                'php', 'php2', 'php3', 'php4', 'php5', 'php7', 'php8',
+                'phtml', 'pht', 'phps', 'phar', 'pgif', 'shtml',
+                'htaccess', 'htpasswd', 'ini', 'cgi', 'pl', 'py', 'rb',
+                'sh', 'bash', 'bat', 'cmd', 'exe', 'dll', 'msi',
+                'jsp', 'jspx', 'asp', 'aspx', 'js', 'mjs', 'html', 'htm', 'xhtml', 'svg', 'svgz', 'xml'
+            ];
             var maxSize = 5 * 1024 * 1024;
 
             function formatBytes(bytes, decimals = 2) {
@@ -813,6 +821,52 @@
                 return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
             }
 
+            function resetFilePreview() {
+                uploadZone.classList.remove('hidden');
+                filePreview.classList.add('hidden');
+                filePreview.classList.remove('flex');
+            }
+
+            function showFileError(message) {
+                fileError.textContent = message;
+                fileError.classList.remove('hidden');
+                fileError.classList.add('flex');
+                lampiranInput.value = '';
+                resetFilePreview();
+            }
+
+            function validateClientFilename(name) {
+                if (!name || /[\x00-\x1F\x7F\/\\]/.test(name) || name.endsWith('.')) {
+                    return 'Nama file tidak valid.';
+                }
+                var segments = name.toLowerCase().split('.');
+                if (segments.length < 2) {
+                    return 'Ekstensi file harus JPG, JPEG, PNG, atau PDF.';
+                }
+                var finalExt = segments.pop();
+                if (!allowedExts.includes(finalExt)) {
+                    return 'Format file tidak didukung. Gunakan JPG, PNG, atau PDF.';
+                }
+                for (var i = 1; i < segments.length; i++) {
+                    if (dangerousExts.includes(segments[i])) {
+                        return 'Nama file mengandung ekstensi ganda yang tidak diizinkan.';
+                    }
+                }
+                return null;
+            }
+
+            function hasValidMagicHeader(bytes, ext) {
+                var isJpeg = bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+                var isPng = bytes.length >= 8 &&
+                    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47 &&
+                    bytes[4] === 0x0D && bytes[5] === 0x0A && bytes[6] === 0x1A && bytes[7] === 0x0A;
+                var isPdf = bytes.length >= 5 &&
+                    bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46 && bytes[4] === 0x2D;
+
+                if (ext === 'pdf') return isPdf;
+                return isJpeg || isPng;
+            }
+
             if (lampiranInput) {
                 lampiranInput.addEventListener('change', function() {
                     var file = this.files[0];
@@ -820,31 +874,47 @@
                     fileError.textContent = '';
 
                     if (!file) {
-                        uploadZone.classList.remove('hidden');
-                        filePreview.classList.add('hidden');
-                        filePreview.classList.remove('flex');
-                        return;
-                    }
-                    if (!allowedTypes.includes(file.type)) {
-                        fileError.textContent = 'Format file tidak didukung. Gunakan JPG, PNG, atau PDF.';
-                        fileError.classList.remove('hidden');
-                        fileError.classList.add('flex');
-                        this.value = '';
-                        return;
-                    }
-                    if (file.size > maxSize) {
-                        fileError.textContent = 'Ukuran file terlalu besar. Maksimal 5MB.';
-                        fileError.classList.remove('hidden');
-                        fileError.classList.add('flex');
-                        this.value = '';
+                        resetFilePreview();
                         return;
                     }
 
-                    fileNameText.textContent = file.name;
-                    fileSizeText.textContent = formatBytes(file.size);
-                    uploadZone.classList.add('hidden');
-                    filePreview.classList.remove('hidden');
-                    filePreview.classList.add('flex');
+                    var nameErr = validateClientFilename(file.name);
+                    if (nameErr) {
+                        showFileError(nameErr);
+                        return;
+                    }
+                    if (!allowedTypes.includes(file.type)) {
+                        showFileError('Format file tidak didukung. Gunakan JPG, PNG, atau PDF.');
+                        return;
+                    }
+                    if (file.size <= 0) {
+                        showFileError('File lampiran tidak boleh kosong.');
+                        return;
+                    }
+                    if (file.size > maxSize) {
+                        showFileError('Ukuran file terlalu besar. Maksimal 5MB.');
+                        return;
+                    }
+
+                    var ext = file.name.toLowerCase().split('.').pop();
+                    var selectedFile = file;
+                    file.slice(0, 8).arrayBuffer().then(function(buffer) {
+                        if (lampiranInput.files[0] !== selectedFile) return;
+
+                        var bytes = new Uint8Array(buffer);
+                        if (!hasValidMagicHeader(bytes, ext)) {
+                            showFileError('Isi file tidak valid atau tidak sesuai dengan format JPG, PNG, atau PDF.');
+                            return;
+                        }
+
+                        fileNameText.textContent = selectedFile.name;
+                        fileSizeText.textContent = formatBytes(selectedFile.size);
+                        uploadZone.classList.add('hidden');
+                        filePreview.classList.remove('hidden');
+                        filePreview.classList.add('flex');
+                    }).catch(function() {
+                        showFileError('Gagal memeriksa file lampiran.');
+                    });
                 });
 
                 if (btnRemoveFile) {
