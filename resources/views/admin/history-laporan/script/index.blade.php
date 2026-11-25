@@ -228,4 +228,52 @@
             });
         @endif
     });
+
+    function confirmDelete(id) {
+        Swal.fire({
+            title: "Apakah Anda yakin?",
+            text: "Data laporan akan dihapus permanen beserta data di Kelola Laporan.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonText: "Ya, hapus!",
+            cancelButtonText: "Batal",
+            customClass: {
+                confirmButton: "btn btn-danger",
+                cancelButton: 'btn btn-secondary'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: '/admin/history-laporan/' + id,
+                    type: 'DELETE',
+                    data: {
+                        _token: '{{ csrf_token() }}'
+                    },
+                    beforeSend: function() {
+                        Swal.fire({
+                            title: "Tunggu Sebentar..",
+                            icon: "info",
+                            text: 'Sedang menghapus Data...',
+                            allowOutsideClick: false,
+                            didOpen: () => {
+                                Swal.showLoading()
+                            }
+                        });
+                    },
+                    success: function(response) {
+                        Swal.fire({
+                            text: response.message,
+                            icon: "success",
+                            confirmButtonText: "Ok, got it!",
+                            confirmButtonColor: '#004289',
+                        });
+                        $('#example').DataTable().ajax.reload(null, false);
+                    },
+                    error: function(xhr) {
+                        Swal.fire("Error!", xhr.responseJSON?.message || "Terjadi kesalahan saat menghapus data.", "error");
+                    }
+                });
+            }
+        });
+    }
 </script>

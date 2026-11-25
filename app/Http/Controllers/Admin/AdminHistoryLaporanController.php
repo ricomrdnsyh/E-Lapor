@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\HistoryLaporan;
+use App\Models\LaporanSsoTracking;
 use App\Models\LogStatusLaporan;
+use App\Models\TelegramOutboxLaporan;
 use App\Services\EmailNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -123,7 +126,14 @@ class AdminHistoryLaporanController extends Controller
                                 </a>';
                 }
 
-                return '<div class="text-center">' . $showBtn . ' ' . $editBtn . '</div>';
+                $deleteBtn = '<a href="javascript:void(0)"
+                                onclick="confirmDelete(' . (int) $row->id_history . ')"
+                                class="btn btn-sm btn-light btn-active-light-danger text-center"
+                                data-bs-toggle="tooltip" title="Hapus" data-bs-title="Hapus">
+                                <i class="fas fa-trash-alt"></i>
+                            </a>';
+
+                return '<div class="text-center">' . implode(' ', array_filter([$showBtn, $editBtn, $deleteBtn])) . '</div>';
             })
             ->filterColumn('kode_tiket', function($query, $keyword) {
                 $query->whereHas('laporan', function($q) use ($keyword) {
@@ -268,6 +278,64 @@ class AdminHistoryLaporanController extends Controller
         }
 
         return redirect()->route('admin.history-laporan.index')->with('success', 'History laporan berhasil diperbarui.');
+    }
+
+    public function destroy(string $id)
+    {
+        $history = HistoryLaporan::with('laporan')->findOrFail($id);
+        $laporan = $history->laporan;
+        $filesToDelete = [];
+
+        DB::transaction(function () use ($history, $laporan, &$filesToDelete) {
+            if ($laporan) {
+                $histories = HistoryLaporan::where('laporan_id', $laporan->id_laporan)->get();
+                $historyIds = $histories->pluck('id_history');
+
+                if (is_string($laporan->lampiran_file) && $laporan->lampiran_file !== '' && basename($laporan->lampiran_file) === $laporan->lampiran_file) {
+                    $filesToDelete[] = storage_path('app/private/uploads/laporan/' . $laporan->lampiran_file);
+                    $filesToDelete[] = public_path('uploads/laporan/' . $laporan->lampiran_file);
+                }
+
+                foreach ($histories as $item) {
+                    if (is_string($item->lampiran_file) && $item->lampiran_file !== '' && basename($item->lampiran_file) === $item->lampiran_file) {
+                        $filesToDelete[] = public_path('uploads/history-laporan/' . $item->lampiran_file);
+                    }
+                }
+
+                TelegramOutboxLaporan::where('laporan_id', $laporan->id_laporan)
+                    ->when($historyIds->isNotEmpty(), fn ($q) => $q->orWhereIn('history_id', $historyIds))
+                    ->delete();
+
+                if ($historyIds->isNotEmpty()) {
+                    LogStatusLaporan::whereIn('history_id', $historyIds)->delete();
+                }
+
+                LaporanSsoTracking::where('laporan_id', $laporan->id_laporan)->delete();
+                HistoryLaporan::where('laporan_id', $laporan->id_laporan)->delete();
+                $laporan->units()->detach();
+                $laporan->delete();
+                return;
+            }
+
+            if (is_string($history->lampiran_file) && $history->lampiran_file !== '' && basename($history->lampiran_file) === $history->lampiran_file) {
+                $filesToDelete[] = public_path('uploads/history-laporan/' . $history->lampiran_file);
+            }
+
+            TelegramOutboxLaporan::where('history_id', $history->id_history)->delete();
+            LogStatusLaporan::where('history_id', $history->id_history)->delete();
+            $history->delete();
+        });
+
+        foreach (array_unique($filesToDelete) as $path) {
+            if (is_file($path)) {
+                @unlink($path);
+            }
+        }
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Data laporan berhasil dihapus.',
+        ]);
     }
 
     private function formatStatusBadge(?string $status): string
