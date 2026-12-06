@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\HistoryLaporan;
 use App\Models\LaporanSsoTracking;
 use App\Models\LogStatusLaporan;
+use App\Models\PengalihanLaporan;
 use App\Models\TelegramOutboxLaporan;
 use App\Services\EmailNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -25,7 +27,7 @@ class AdminHistoryLaporanController extends Controller
 
     public function getHistoryLaporan(Request $request)
     {
-        $query = HistoryLaporan::with(['laporan.kategori', 'laporan.subKategori', 'laporan.units', 'user.unit'])
+        $query = HistoryLaporan::with(['laporan.kategori', 'laporan.subKategori', 'laporan.units', 'laporan.pengalihanPending', 'user.unit'])
             ->select([
                 'id_history',
                 'laporan_id',
@@ -96,7 +98,11 @@ class AdminHistoryLaporanController extends Controller
                 return '-';
             })
             ->editColumn('status', function ($row) {
-                return $this->formatStatusBadge($row->status ?? $row->laporan?->status);
+                $badge = $this->formatStatusBadge($row->status ?? $row->laporan?->status);
+                if ($row->laporan?->pengalihanPending) {
+                    $badge .= '<br><span class="badge bg-light-warning text-warning mt-1"><i class="fas fa-exchange-alt me-1 text-warning"></i>Menunggu Pengalihan</span>';
+                }
+                return $badge;
             })
             ->addColumn('tgl_laporan_masuk', function ($row) {
                 if ($row->laporan && $row->laporan->created_at) {
@@ -310,6 +316,12 @@ class AdminHistoryLaporanController extends Controller
                     LogStatusLaporan::whereIn('history_id', $historyIds)->delete();
                 }
 
+                if (Schema::hasTable('pengalihan_laporan')) {
+                    PengalihanLaporan::where('laporan_id', $laporan->id_laporan)
+                        ->when($historyIds->isNotEmpty(), fn ($q) => $q->orWhereIn('history_id', $historyIds))
+                        ->delete();
+                }
+
                 LaporanSsoTracking::where('laporan_id', $laporan->id_laporan)->delete();
                 HistoryLaporan::where('laporan_id', $laporan->id_laporan)->delete();
                 $laporan->units()->detach();
@@ -319,6 +331,10 @@ class AdminHistoryLaporanController extends Controller
 
             if (is_string($history->lampiran_file) && $history->lampiran_file !== '' && basename($history->lampiran_file) === $history->lampiran_file) {
                 $filesToDelete[] = public_path('uploads/history-laporan/' . $history->lampiran_file);
+            }
+
+            if (Schema::hasTable('pengalihan_laporan')) {
+                PengalihanLaporan::where('history_id', $history->id_history)->delete();
             }
 
             TelegramOutboxLaporan::where('history_id', $history->id_history)->delete();

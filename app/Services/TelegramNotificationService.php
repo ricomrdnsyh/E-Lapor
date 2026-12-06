@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Laporan;
+use App\Models\PengalihanLaporan;
 use App\Models\TelegramOutboxLaporan;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -97,6 +98,261 @@ class TelegramNotificationService
                 'trace'      => $e->getTraceAsString(),
             ]);
         }
+    }
+
+    /**
+     * Kirim notifikasi Telegram ke semua admin saat unit mengajukan pengalihan unit.
+     */
+    public function notifyPengajuanPengalihan(PengalihanLaporan $pengalihan): void
+    {
+        try {
+            $pengalihan->loadMissing([
+                'laporan',
+                'unitAsal',
+                'kategoriAsal',
+                'subKategoriAsal',
+                'unitTujuan',
+                'kategoriTujuan',
+                'subKategoriTujuan',
+                'pengaju.unit',
+            ]);
+
+            $admins = User::where('role', 'admin')->get();
+
+            if ($admins->isEmpty()) {
+                Log::warning('[TelegramNotif] Tidak ada admin untuk notifikasi pengalihan #' . $pengalihan->id_pengalihan);
+                return;
+            }
+
+            try {
+                $telegramAuth = $this->getAuthForTelegram();
+            } catch (\Exception $e) {
+                Log::error('[TelegramNotif] Gagal mendapatkan otentikasi SSO Telegram (pengalihan): ' . $e->getMessage());
+                return;
+            }
+
+            $targetUrl = route('admin.pengalihan-laporan.index', ['pengalihan' => $pengalihan->id_pengalihan]);
+
+            foreach ($admins as $admin) {
+                $detailUrlSso = $this->buildSsoCallbackUrl($targetUrl, $admin);
+                $text = $this->buildPengajuanPengalihanText($pengalihan, $detailUrlSso);
+
+                $sentData = $this->sendTelegramMessage(
+                    userId: $admin->username,
+                    text: $text,
+                    telegramAuth: $telegramAuth
+                );
+
+                if ($sentData !== null && !empty($sentData['chat_id']) && empty($admin->telegram_id)) {
+                    try {
+                        $admin->update(['telegram_id' => (string) $sentData['chat_id']]);
+                    } catch (\Exception $e) {
+                        Log::warning('[TelegramNotif] Gagal simpan telegram_id admin: ' . $e->getMessage());
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error('[TelegramNotif] Gagal mengirim notifikasi pengajuan pengalihan: ' . $e->getMessage(), [
+                'pengalihan_id' => $pengalihan->id_pengalihan ?? null,
+            ]);
+        }
+    }
+
+    /**
+     * Kirim notifikasi Telegram ke unit tujuan baru setelah admin menyetujui pengalihan.
+     */
+    public function notifyLaporanDialihkan(Laporan $laporan, PengalihanLaporan $pengalihan): void
+    {
+        try {
+            $laporan->loadMissing(['kategori.unit', 'subKategori', 'ruangan.lantai.gedung']);
+            $pengalihan->loadMissing([
+                'unitAsal',
+                'kategoriAsal',
+                'unitDisetujui',
+                'kategoriDisetujui',
+                'subKategoriDisetujui',
+                'pemroses',
+            ]);
+
+            $targetUsers = $this->getTargetUnitUsersForPengalihan($laporan, $pengalihan->unit_disetujui_id);
+
+            if ($targetUsers->isEmpty()) {
+                Log::warning('[TelegramNotif] Tidak ada user unit tujuan untuk laporan dialihkan #' . $laporan->id_laporan);
+                return;
+            }
+
+            try {
+                $telegramAuth = $this->getAuthForTelegram();
+            } catch (\Exception $e) {
+                Log::error('[TelegramNotif] Gagal mendapatkan otentikasi SSO Telegram (dialihkan): ' . $e->getMessage());
+                return;
+            }
+
+            $history = $laporan->historyLaporans()->latest('id_history')->first();
+            $historyId = $history ? $history->id_history : $laporan->id_laporan;
+
+            foreach ($targetUsers as $user) {
+                $targetUrl = route('unit.history-laporan.edit', $historyId);
+                $detailUrlSso = $this->buildSsoCallbackUrl($targetUrl, $user);
+                $text = $this->buildLaporanDialihkanText($laporan, $pengalihan, $detailUrlSso);
+
+                $sentData = $this->sendTelegramMessage(
+                    userId: $user->username,
+                    text: $text,
+                    telegramAuth: $telegramAuth
+                );
+
+                if ($sentData !== null) {
+                    try {
+                        TelegramOutboxLaporan::create([
+                            'outbox_id'           => $sentData['outbox_id'] ?? null,
+                            'telegram_message_id' => $sentData['telegram_message_id'] ?? null,
+                            'chat_id'             => $sentData['chat_id'] ?? null,
+                            'user_id'             => $user->id,
+                            'laporan_id'          => $laporan->id_laporan,
+                            'history_id'          => $historyId,
+                        ]);
+
+                        if (!empty($sentData['chat_id']) && empty($user->telegram_id)) {
+                            $user->update(['telegram_id' => (string) $sentData['chat_id']]);
+                        }
+                    } catch (\Exception $e) {
+                        Log::warning('[TelegramNotif] Gagal simpan outbox laporan dialihkan: ' . $e->getMessage());
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error('[TelegramNotif] Gagal mengirim notifikasi laporan dialihkan: ' . $e->getMessage(), [
+                'laporan_id'    => $laporan->id_laporan ?? null,
+                'pengalihan_id' => $pengalihan->id_pengalihan ?? null,
+            ]);
+        }
+    }
+
+    protected function getTargetUnitUsersForPengalihan(Laporan $laporan, ?int $unitId): Collection
+    {
+        $kategoriId = $laporan->kategori_id;
+        $users = collect();
+
+        if ($kategoriId) {
+            $users = User::where('role', 'unit')
+                ->whereHas('kategoris', function ($q) use ($kategoriId) {
+                    $q->where('kategori_user.kategori_id', $kategoriId);
+                })
+                ->get();
+        }
+
+        if ($users->isEmpty() && $unitId) {
+            $users = User::where('role', 'unit')
+                ->where('unit_id', $unitId)
+                ->get();
+        }
+
+        return $users;
+    }
+
+    protected function buildPengajuanPengalihanText(PengalihanLaporan $pengalihan, ?string $detailUrl = null): string
+    {
+        $laporan = $pengalihan->laporan;
+        $unitAsal = $pengalihan->unitAsal?->nama_unit ?? '-';
+        $katAsal = $pengalihan->kategoriAsal?->nama_kategori ?? '-';
+        $subAsal = $pengalihan->subKategoriAsal?->nama_sub ?? '-';
+        $unitTujuan = $pengalihan->unitTujuan?->nama_unit ?? '-';
+        $katTujuan = $pengalihan->kategoriTujuan?->nama_kategori ?? '-';
+        $subTujuan = $pengalihan->subKategoriTujuan?->nama_sub ?? '-';
+        $pengaju = $pengalihan->pengaju?->nama ?? '-';
+
+        $lines = [
+            '🔁 <b>Pengajuan Pengalihan Unit E-Lapor</b>',
+            '',
+            '🎫 <b>Kode Tiket:</b> <code>' . e($laporan?->kode_tiket ?? '-') . '</code>',
+            '📋 <b>Judul:</b> ' . e($laporan?->judul_laporan ?? '-'),
+            '👤 <b>Diajukan Oleh:</b> ' . e($pengaju),
+            '',
+            '📤 <b>Asal Saat Ini:</b>',
+            '• Unit: ' . e($unitAsal),
+            '• Kategori: ' . e($katAsal),
+            '• Sub Kategori: ' . e($subAsal),
+            '',
+            '📥 <b>Usulan Pengalihan:</b>',
+            '• Unit Tujuan: ' . e($unitTujuan),
+            '• Kategori Tujuan: ' . e($katTujuan),
+            '• Sub Kategori Tujuan: ' . e($subTujuan),
+            '',
+            '📝 <b>Alasan Pengalihan:</b>',
+            e(\Illuminate\Support\Str::limit($pengalihan->alasan_pengalihan, 300)),
+            '',
+            '⏳ Menunggu persetujuan Admin sebelum laporan dipindahkan ke unit tujuan.',
+        ];
+
+        if ($detailUrl) {
+            $lines[] = '';
+            $lines[] = '✅ <a href="' . $detailUrl . '"><b>[ TINJAU PENGAJUAN PENGALIHAN ]</b></a>';
+        }
+
+        return implode("\n", $lines);
+    }
+
+    protected function buildLaporanDialihkanText(Laporan $laporan, PengalihanLaporan $pengalihan, ?string $detailUrl = null): string
+    {
+        $unitAsal = $pengalihan->unitAsal?->nama_unit ?? '-';
+        $unitBaru = $pengalihan->unitDisetujui?->nama_unit ?? ($laporan->kategori?->unit?->nama_unit ?? '-');
+        $katBaru = $pengalihan->kategoriDisetujui?->nama_kategori ?? ($laporan->kategori?->nama_kategori ?? '-');
+        $subBaru = $pengalihan->subKategoriDisetujui?->nama_sub ?? ($laporan->subKategori?->nama_sub ?? '-');
+        $tanggal = $laporan->tgl_kejadian
+            ? $laporan->tgl_kejadian->locale('id')->isoFormat('DD MMMM YYYY, HH:mm')
+            : '-';
+
+        $lokasi = '-';
+        if ($laporan->ruangan) {
+            $parts = [];
+            if ($laporan->ruangan->lantai && $laporan->ruangan->lantai->gedung) {
+                $parts[] = $laporan->ruangan->lantai->gedung->nama_gedung;
+            }
+            if ($laporan->ruangan->lantai) {
+                $parts[] = $laporan->ruangan->lantai->nama_lantai;
+            }
+            $parts[] = $laporan->ruangan->nama_ruangan;
+            $lokasi = implode(' - ', $parts);
+        }
+
+        $isAnonymous = $laporan->is_anonymous === 'y';
+
+        $lines = [
+            '🔀 <b>Laporan Dialihkan ke Unit Anda!</b>',
+            '',
+            '🎫 <b>Kode Tiket:</b> <code>' . e($laporan->kode_tiket) . '</code>',
+            '📋 <b>Judul:</b> ' . e($laporan->judul_laporan),
+            '📤 <b>Dialihkan Dari:</b> ' . e($unitAsal),
+            '🏢 <b>Unit Tujuan:</b> ' . e($unitBaru),
+            '📂 <b>Kategori:</b> ' . e($katBaru),
+            '📁 <b>Sub Kategori:</b> ' . e($subBaru),
+            '📍 <b>Lokasi:</b> ' . e($lokasi),
+            '📅 <b>Tanggal:</b> ' . $tanggal,
+            '👤 <b>Pelapor:</b> ' . ($isAnonymous ? '<i>Anonim</i>' : e($laporan->nama_pelapor)),
+        ];
+
+        if (!empty($pengalihan->catatan_admin)) {
+            $lines[] = '';
+            $lines[] = '💬 <b>Catatan Admin:</b> ' . e(\Illuminate\Support\Str::limit($pengalihan->catatan_admin, 200));
+        }
+
+        $lines[] = '';
+        $lines[] = '📝 <b>Deskripsi:</b>';
+        $lines[] = e(\Illuminate\Support\Str::limit($laporan->deskripsi_laporan, 200));
+
+        $lines[] = '';
+        $lines[] = '━━━━━━━━━━━━━━━━━━━━━━';
+        $lines[] = '💬 <b>CARA RESPON LANGSUNG VIA TELEGRAM:</b>';
+        $lines[] = '👉 Balas langsung / ketik <code>PROSES: [catatan]</code> untuk memproses laporan.';
+        $lines[] = '👉 Ketik <code>TOLAK: [alasan penolakan]</code> untuk menolak laporan.';
+
+        if ($detailUrl) {
+            $lines[] = '';
+            $lines[] = '📄 <a href="' . $detailUrl . '"><b>[ LIHAT DETAIL LAPORAN ]</b></a>';
+        }
+
+        return implode("\n", $lines);
     }
 
     /**

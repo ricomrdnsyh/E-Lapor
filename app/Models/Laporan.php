@@ -70,6 +70,24 @@ class Laporan extends Model
         );
     }
 
+    public function pengalihanLaporans()
+    {
+        return $this->hasMany(PengalihanLaporan::class, 'laporan_id', 'id_laporan');
+    }
+
+    public function pengalihanPending()
+    {
+        return $this->hasOne(PengalihanLaporan::class, 'laporan_id', 'id_laporan')
+            ->where('status', 'pending')
+            ->latestOfMany('id_pengalihan');
+    }
+
+    public function pengalihanTerakhir()
+    {
+        return $this->hasOne(PengalihanLaporan::class, 'laporan_id', 'id_laporan')
+            ->latestOfMany('id_pengalihan');
+    }
+
     public static function generateTicket()
     {
         $date = date('Ymd');

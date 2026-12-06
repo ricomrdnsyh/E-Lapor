@@ -270,7 +270,11 @@
     justify-content: space-between;
     align-items: start;
     gap: 1rem;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+}
+.track-timeline-row > :first-child {
+    flex: 1 1 0%;
+    min-width: 0;
 }
 .track-timeline-item-title {
     color: #0f172a;
@@ -283,12 +287,14 @@
     color: #64748b;
     font-size: .9rem;
     line-height: 1.75;
+    overflow-wrap: anywhere;
 }
 .track-timeline-note {
     margin-top: .45rem;
     font-size: .8rem;
 }
 .track-timeline-meta {
+    flex: 0 0 auto;
     min-width: 150px;
     text-align: right;
 }
@@ -301,6 +307,7 @@
 @media (max-width: 991.98px) {
     .track-timeline { padding-left: 0; }
     .track-timeline::before, .track-timeline-badge { display: none; }
+    .track-timeline-row { flex-wrap: wrap; }
     .track-timeline-meta { min-width: 0; text-align: left; }
 }
 </style>

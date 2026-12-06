@@ -15,10 +15,12 @@ use App\Http\Controllers\Admin\AdminLaporanController;
 use App\Http\Controllers\Admin\AdminLaporanSsoTrackingController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminPanduanController;
+use App\Http\Controllers\Admin\AdminPengalihanLaporanController;
 use App\Http\Controllers\Admin\AdminStatistikUnitController;
 use App\Http\Controllers\Unit\UnitDashboardController;
 use App\Http\Controllers\Unit\UnitHistoryLaporanController;
 use App\Http\Controllers\Unit\UnitPanduanController;
+use App\Http\Controllers\Unit\UnitPengalihanLaporanController;
 use App\Http\Controllers\Unit\UnitStatistikController;
 use App\Http\Controllers\Pimpinan\PimpinanDashboardController;
 use App\Http\Controllers\Pimpinan\PimpinanHistoryLaporanController;
@@ -111,6 +113,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/history-laporan/data', [AdminHistoryLaporanController::class, 'getHistoryLaporan'])->name('history-laporan.data');
     Route::resource('history-laporan', AdminHistoryLaporanController::class, ['only' => ['index', 'show', 'edit', 'update', 'destroy']]);
 
+    Route::get('/pengalihan-laporan', [AdminPengalihanLaporanController::class, 'index'])->name('pengalihan-laporan.index');
+    Route::get('/pengalihan-laporan/data', [AdminPengalihanLaporanController::class, 'getData'])->name('pengalihan-laporan.data');
+    Route::get('/pengalihan-laporan/{id}', [AdminPengalihanLaporanController::class, 'show'])->name('pengalihan-laporan.show');
+    Route::post('/pengalihan-laporan/{id}/approve', [AdminPengalihanLaporanController::class, 'approve'])->name('pengalihan-laporan.approve');
+    Route::post('/pengalihan-laporan/{id}/reject', [AdminPengalihanLaporanController::class, 'reject'])->name('pengalihan-laporan.reject');
+
     Route::get('/panduan/data', [AdminPanduanController::class, 'getPanduan'])->name('panduan.data');
     Route::resource('panduan', AdminPanduanController::class);
 
@@ -126,6 +134,7 @@ Route::prefix('unit')->name('unit.')->middleware(['auth', 'role:unit'])->group(f
     Route::get('/dashboard', [UnitDashboardController::class, 'index'])->name('dashboard.index');
     Route::get('/dashboard/sub-kategori-data', [UnitDashboardController::class, 'getSubKategoriData'])->name('dashboard.sub-kategori-data');
     Route::get('/history-laporan/data', [UnitHistoryLaporanController::class, 'getHistoryLaporan'])->name('history-laporan.data');
+    Route::post('/history-laporan/{id}/pengalihan', [UnitPengalihanLaporanController::class, 'store'])->name('history-laporan.pengalihan.store');
     Route::resource('history-laporan', UnitHistoryLaporanController::class, ['only' => ['index', 'show', 'edit', 'update']]);
 
     Route::get('/statistik', [UnitStatistikController::class, 'index'])->name('statistik.index');

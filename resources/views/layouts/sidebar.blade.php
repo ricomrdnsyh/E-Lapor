@@ -341,6 +341,25 @@
                             </a>
                         </div>
 
+                        @php
+                            $pendingPengalihanCount = \Illuminate\Support\Facades\Schema::hasTable('pengalihan_laporan')
+                                ? \App\Models\PengalihanLaporan::pending()->count()
+                                : 0;
+                        @endphp
+                        <div class="menu-item">
+                            <a class="menu-link {{ Request::is('admin/pengalihan-laporan*') ? 'active' : '' }}"
+                                href="{{ route('admin.pengalihan-laporan.index') }}">
+                                <span class="menu-icon">
+                                    <i class="fa-solid fa-right-left fs-4"></i>
+                                </span>
+                                <span class="menu-title">Pengalihan Unit</span>
+                                <span id="sidebar_pengalihan_badge"
+                                    class="badge badge-sm bg-warning text-white ms-2 {{ $pendingPengalihanCount > 0 ? '' : 'd-none' }}">
+                                    {{ $pendingPengalihanCount }}
+                                </span>
+                            </a>
+                        </div>
+
                         <div class="menu-item">
                             <a class="menu-link {{ Request::is('admin/history-laporan*') ? 'active' : '' }}"
                                 href="{{ route('admin.history-laporan.index') }}">

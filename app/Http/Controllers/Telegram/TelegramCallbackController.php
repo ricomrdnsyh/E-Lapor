@@ -206,6 +206,23 @@ class TelegramCallbackController extends Controller
             ]);
         }
 
+        // 3b. Jika user adalah unit: tolak jika sedang menunggu persetujuan pengalihan atau laporan bukan lagi milik unitnya
+        if ($user && $user->role === 'unit') {
+            if ($laporan->pengalihanPending()->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Laporan #{$laporan->kode_tiket} sedang menunggu persetujuan pengalihan unit dari Admin dan tidak dapat diproses sementara.",
+                ]);
+            }
+
+            if ($user->unit_id && !$laporan->units()->where('unit.id_unit', $user->unit_id)->exists()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Laporan #{$laporan->kode_tiket} sudah dialihkan ke unit lain.",
+                ]);
+            }
+        }
+
         // 4. Update status dan simpan catatan tindak lanjut secara atomic
         \Illuminate\Support\Facades\DB::transaction(function () use ($history, $laporan, $userId, $catatan, $targetStatus) {
             $history->update([

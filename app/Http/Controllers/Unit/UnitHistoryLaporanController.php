@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Unit;
 use App\Http\Controllers\Controller;
 use App\Models\HistoryLaporan;
 use App\Models\LogStatusLaporan;
+use App\Models\Unit;
 use App\Services\EmailNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -88,7 +89,13 @@ class UnitHistoryLaporanController extends Controller
                 return '-';
             })
             ->editColumn('status', function ($row) {
-                return $this->formatStatusBadge($row->status ?? $row->laporan?->status);
+                $badge = $this->formatStatusBadge($row->status ?? $row->laporan?->status);
+
+                if ($row->laporan?->pengalihanPending) {
+                    $badge .= '<br><span class="badge bg-light-warning text-warning mt-1"><i class="fas fa-exchange-alt me-1 text-warning"></i>Menunggu Pengalihan</span>';
+                }
+
+                return $badge;
             })
             ->addColumn('tgl_laporan_masuk', function ($row) {
                 if ($row->laporan && $row->laporan->created_at) {
@@ -186,12 +193,34 @@ class UnitHistoryLaporanController extends Controller
     public function edit(string $id)
     {
         $history = $this->findOwnedHistoryOrFail($id);
+        $history->load([
+            'laporan.pengalihanPending.unitTujuan',
+            'laporan.pengalihanPending.kategoriTujuan',
+            'laporan.pengalihanPending.subKategoriTujuan',
+            'laporan.pengalihanPending.pengaju',
+            'laporan.pengalihanTerakhir.pemroses',
+            'laporan.pengalihanTerakhir.unitTujuan',
+            'laporan.pengalihanTerakhir.kategoriTujuan',
+        ]);
 
-        return view('unit.history-laporan.edit', compact('history'));
+        $units = Unit::where('status', 'aktif')
+            ->has('kategoris')
+            ->orderBy('nama_unit')
+            ->get();
+
+        return view('unit.history-laporan.edit', compact('history', 'units'));
     }
 
     public function update(Request $request, string $id)
     {
+        $history = $this->findOwnedHistoryOrFail($id);
+
+        if ($history->laporan?->pengalihanPending()->exists()) {
+            return redirect()
+                ->route('unit.history-laporan.edit', $history->id_history)
+                ->with('failed', 'Laporan sedang menunggu persetujuan pengalihan unit dari Admin dan tidak dapat diproses sementara.');
+        }
+
         $rules = [
             'status'        => 'required|in:menunggu,diproses,selesai,ditolak',
             'catatan'       => 'nullable|string|max:2000',
@@ -216,7 +245,6 @@ class UnitHistoryLaporanController extends Controller
             'lampiran_file.max'         => 'Ukuran lampiran maksimal 5 MB',
         ]);
 
-        $history = $this->findOwnedHistoryOrFail($id);
         $lampiranFile = $history->lampiran_file;
 
         if ($request->hasFile('lampiran_file')) {
@@ -265,7 +293,7 @@ class UnitHistoryLaporanController extends Controller
         $user = Auth::user();
         $kategoriIds = $user->kategoris()->pluck('kategori.id_kategori')->toArray();
 
-        return HistoryLaporan::with(['laporan.kategori', 'user.unit'])
+        return HistoryLaporan::with(['laporan.kategori', 'laporan.pengalihanPending', 'user.unit'])
             ->whereHas('laporan', function ($laporanQuery) use ($user, $kategoriIds) {
                 if ($user->unit_id) {
                     $laporanQuery->whereHas('units', function ($query) use ($user) {
